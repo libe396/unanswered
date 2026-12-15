@@ -1,7 +1,6 @@
 import { useChoiceReplay } from '../hooks/useChoiceReplay';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { SOUND_CLUES } from '../data/content';
-import { StageActions, StageHeader } from '../components/StageHeader';
 import { useExperienceStore } from '../store/experienceStore';
 import { logSceneTracking, useSceneTracking } from '../hooks/useSceneTracking';
 import { detectSoundPatterns } from '../lib/soundPatterns';
@@ -21,7 +20,31 @@ import type {
   SceneBehaviorRecord,
   SoundPlayEvent,
 } from '../types';
-import { SpecimenGlyph } from '../components/SoundSpecimenGlyph';
+import { useReducedMotion, motion } from 'framer-motion';
+import { BOARD_META, roomTitle } from '../lib/board';
+import {
+  Stage,
+  StageHud,
+  TopBar,
+  Question,
+  CtaButton,
+  CtaRow,
+  StageStatus,
+  enter,
+  enterTransition,
+} from '../components/stage';
+import domeMask from '../assets/sound/dome-mask.svg';
+import domeGlow from '../assets/sound/dome-glow.svg';
+import domeHalo from '../assets/sound/dome-halo.svg';
+import fieldGlow from '../assets/sound/field-glow.svg';
+import dotGrid from '../assets/sound/dot-grid.svg';
+import ring480 from '../assets/sound/ring-480.png';
+import ring317 from '../assets/sound/ring-317.png';
+import ring158 from '../assets/sound/ring-158.png';
+import pointGlow from '../assets/sound/point-glow.svg';
+import pointRing from '../assets/sound/point-ring.svg';
+import myPoint from '../assets/sound/my-point.svg';
+import { SilkWaveform } from '../components/sound/SilkWaveform';
 import './SoundCluesScene.css';
 
 /** What the list needs to draw itself. Everything countable is derived from the
@@ -49,29 +72,29 @@ function formatClock(seconds: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-const WAVEFORM_BARS = [
-  0.18, 0.34, 0.24, 0.52, 0.38, 0.68, 0.3, 0.46, 0.22, 0.62, 0.36, 0.78,
-  0.42, 0.58, 0.28, 0.7, 0.32, 0.5, 0.2, 0.44, 0.66, 0.36, 0.82, 0.48,
-  0.26, 0.54, 0.72, 0.4, 0.24, 0.6, 0.34, 0.5,
-];
+const META = BOARD_META.sound;
+const ROOM_LABEL = roomTitle('sound');
 
-function PlayerWaveform({ active, progress }: { active: boolean; progress: number }) {
-  return (
-    <div
-      className={`sound-clues-scene__player-wave${active ? ' sound-clues-scene__player-wave--active' : ''}`}
-      aria-hidden="true"
-    >
-      <span className="sound-clues-scene__player-wave-progress" style={{ width: `${progress * 100}%` }} />
-      {WAVEFORM_BARS.map((height, index) => (
-        <span
-          key={`${height}-${index}`}
-          className="sound-clues-scene__player-wave-bar"
-          style={{ height: `${Math.round(height * 100)}%`, animationDelay: `${index * 46}ms` }}
-        />
-      ))}
-    </div>
-  );
-}
+/** R2B-1: the seven domes, front on. Re-rendered for the seven sounds this
+ *  Zone has always had (SOUND_01–07, in that order on the shelf). */
+const DOME_RENDER = `${import.meta.env.BASE_URL}assets/rooms/sound-domes.webp`;
+/** R2B-2: the room itself, kept only as a faint memory behind the field. */
+const ROOM_RENDER = `${import.meta.env.BASE_URL}assets/rooms/sound.webp`;
+
+/** Where Figma seats the render (1409:176): 1596.6×798.3 from 161.7,150 —
+ *  the 1774×887 image at 0.9. Every dome position below is on that grid. */
+const RENDER_LEFT = 161.7;
+
+/**
+ * Each dome's centre line on the stage, in SOUND_CLUES order. Measured off
+ * the render (centres at 222, 446, 668, 891, 1113, 1336, 1557 image px) and
+ * carried through the 0.9 placement above.
+ */
+const DOME_SEATS = [361.5, 563.1, 762.9, 963.6, 1163.4, 1364.1, 1563.0];
+const DOME_HIT_W = 180;
+
+/** Ticks every 60px along both axes of the 480 field, centre excluded. */
+const FIELD_TICKS = [0, 60, 120, 180, 300, 360, 420, 480];
 
 /** Which of the Zone's two questions is in front of the visitor. */
 type Phase = 'browse' | 'positioning';
@@ -142,6 +165,10 @@ export function SoundCluesScene() {
   const recordSoundEvent = useExperienceStore((s) => s.recordSoundEvent);
   const setSoundSelection = useExperienceStore((s) => s.setSoundSelection);
   const completeScene = useExperienceStore((s) => s.completeScene);
+  const returnToBoard = useExperienceStore((s) => s.returnToBoard);
+  const reportId = useExperienceStore((s) => s.investigator?.reportId ?? null);
+  const reduced = useReducedMotion();
+  const [hoveredSoundId, setHoveredSoundId] = useState<string | null>(null);
   const tracking = useSceneTracking('soundClues', SOUND_TRACKING_GROUPS, {
     debugView: readSoundTracking,
   });
@@ -599,176 +626,164 @@ export function SoundCluesScene() {
     return runtime[id] ?? emptyRuntime();
   }
 
-  /**
-   * One glass dome on the shelf.
-   *
-   * The specimen silhouette — handle, dome, base, the glow under it — is the
-   * thing that has to read first. Everything else (the number, the glyph, the
-   * waveform while it plays) sits quietly inside or below it.
-   */
-  function renderCloche(clue: (typeof SOUND_CLUES)[number]) {
-    const r = getRuntime(clue.id);
-    const listened = listenedIds.has(clue.id);
-    const state = [
-      r.isPlaying ? 'sound-clues-scene__cloche--playing' : '',
-      listened ? 'sound-clues-scene__cloche--listened' : '',
-      selectedSoundId === clue.id ? 'sound-clues-scene__cloche--selected' : '',
-      focusedSoundId === clue.id ? 'sound-clues-scene__cloche--focused' : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
-
-    return (
-      <button
-        key={clue.id}
-        type="button"
-        className={`sound-clues-scene__cloche ${state}`}
-        aria-pressed={r.isPlaying}
-        aria-label={`${clue.label}${listened ? ', 청취함' : ''}${r.isPlaying ? ', 현재 재생 중' : ''}${selectedSoundId === clue.id ? ', 최종 선택됨' : ''}`}
-        onClick={() => handleClocheClick(clue.id)}
-      >
-        <span className="sound-clues-scene__cloche-stage">
-          <span className="sound-clues-scene__cloche-handle" aria-hidden="true" />
-          <span className="sound-clues-scene__cloche-dome">
-            <span className="sound-clues-scene__cloche-glass" aria-hidden="true" />
-            <span className="sound-clues-scene__cloche-fill" aria-hidden="true" />
-            <span className="sound-clues-scene__cloche-glyph">
-              <SpecimenGlyph clue={clue} />
-            </span>
-            <span className="sound-clues-scene__cloche-wave" aria-hidden="true">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <span key={i} style={{ animationDelay: `${i * 0.12}s` }} />
-              ))}
-            </span>
-          </span>
-          <span className="sound-clues-scene__cloche-base" aria-hidden="true" />
-          <span className="sound-clues-scene__cloche-glow" aria-hidden="true" />
-        </span>
-        <span className="sound-clues-scene__cloche-caption">
-          <span className="sound-clues-scene__cloche-caption-label">
-            {clue.label}
-            {selectedSoundId === clue.id && <span className="sound-clues-scene__selection-check" aria-hidden="true">✓</span>}
-            {listened ? (
-              <span className="sound-clues-scene__cloche-heard" aria-hidden="true" />
-            ) : null}
-          </span>
-          {/* The dome is the only place the choice is shown now that the
-              player has no select control. */}
-          <span className="sound-clues-scene__cloche-status">
-            {r.isPlaying ? '재생 중' : selectedSoundId === clue.id ? '선택한 소리' : '\u00a0'}
-          </span>
-        </span>
-      </button>
-    );
-  }
-
-  function renderPlayer(clue: (typeof SOUND_CLUES)[number] | null, runtimeForClue: SoundRuntime | null) {
-    if (!clue || !runtimeForClue) {
-      return (
-        /* Empty, not captioned: what to do is said once, in the header. */
-        <div className="sound-clues-scene__player sound-clues-scene__player--empty" />
-      );
-    }
-
-    return (
-      <div className={`sound-clues-scene__player${runtimeForClue.isPlaying ? ' sound-clues-scene__player--active' : ''}`}>
-        <span className="sound-clues-scene__player-title">{clue.label}</span>
-        {phase === 'browse' && <PlayerWaveform active={runtimeForClue.isPlaying} progress={runtimeForClue.progress} />}
-        <div className="sound-clues-scene__player-controls">
-          <span className="sound-clues-scene__player-time">
-            {formatClock(runtimeForClue.currentSec)} / {formatClock(runtimeForClue.durationSec)}
-          </span>
-          <div className="sound-clues-scene__player-actions">
-            <button
-              type="button"
-              className="cta cta--secondary sound-clues-scene__mini-btn"
-              onClick={() => handleClocheClick(clue.id)}
-            >
-              {runtimeForClue.isPlaying ? '일시정지' : runtimeForClue.heardToEnd ? '다시 듣기' : '재생'}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const focusedClue = SOUND_CLUES.find((clue) => clue.id === focusedSoundId) ?? null;
   const focusedRuntime = focusedSoundId ? getRuntime(focusedSoundId) : null;
   const selectedClue = SOUND_CLUES.find((clue) => clue.id === selectedSoundId) ?? null;
-
-  if (phase === 'browse') {
-    return (
-      <div className="sound-clues-scene">
-        {/*
-          Not the two-column stage: the shelf runs the full width of the
-          container and is itself the object, so the heading sits above it and
-          the action row below it, both on the same 960 measure and the same
-          left edge.
-        */}
-        <StageHeader
-          eyebrow="소리의 흔적"
-          title="그 사람 곁에는 어떤 소리가 있었을까요?"
-          description="유리 돔을 누르면 소리가 재생되고, 그 소리가 선택됩니다."
-        />
-
-        <div className="sound-clues-scene__shelf-scroll">
-          <div className="sound-clues-scene__shelf">
-            <div className="sound-clues-scene__shelf-row">
-              {SOUND_CLUES.map((clue) => renderCloche(clue))}
-            </div>
-          </div>
-        </div>
-
-        {renderPlayer(focusedClue, focusedRuntime)}
-
-        <StageActions
-          info={
-            <p className="metric sound-clues-scene__progress">
-              <span className="metric__value">
-                {listenedIds.size} / {SOUND_CLUES.length}
-              </span>
-              <span className="metric__label">들어 본 소리</span>
-            </p>
-          }
-        >
-          {/* Primary only once it can actually be used — see the select
-              button above. */}
-          <button
-            className={`cta ${selectedSoundId ? 'cta--primary' : 'cta--secondary'}`}
-            onClick={goToPositioning}
-            disabled={!selectedSoundId}
-          >
-            {selectedSoundId ? '다음으로' : '소리를 하나 고르면 이어집니다'}
-          </button>
-        </StageActions>
-      </div>
-    );
-  }
+  const fade = enter(reduced);
 
   return (
-    <div className="sound-clues-scene sound-clues-scene--positioning">
-      <StageHeader
-        eyebrow="소리의 흔적"
-        title="그 사람에게 이 소리는 어디쯤 있었을까요?"
-        description="가까운지 먼지, 또렷한지 흐릿한지 점으로 찍어 주세요."
-      />
+    <Stage className={`sound-clues-scene sound-clues-scene--${phase}`}>
+      {phase === 'browse' ? (
+        <>
+          {/* ── R2B-1 소리 고르기 ─────────────────────────────────────────────
+              The render is the shelf: every dome is a button sitting on the
+              dome it names. Unchosen domes stay in the dim; the chosen one is
+              the same render again, unmasked through a soft ellipse. */}
+          <div className="sound-clues-scene__render" aria-hidden="true">
+            <img src={DOME_RENDER} alt="" className="sound-clues-scene__render-img" />
+          </div>
+          <div className="sound-clues-scene__dim" aria-hidden="true" />
+          <div className="sound-clues-scene__edge sound-clues-scene__edge--b" aria-hidden="true" />
+          <div className="sound-clues-scene__edge sound-clues-scene__edge--r" aria-hidden="true" />
+          <div className="sound-clues-scene__edge sound-clues-scene__edge--t" aria-hidden="true" />
+          <div className="sound-clues-scene__edge sound-clues-scene__edge--l" aria-hidden="true" />
 
-      <div className="sound-clues-scene__field-block">
-        <div className="sound-clues-scene__field-frame">
-          <span className="sound-clues-scene__axis sound-clues-scene__axis--top">
-            가까이 남아 있음
-          </span>
-          <span className="sound-clues-scene__axis sound-clues-scene__axis--left">흐릿함</span>
-          <span className="sound-clues-scene__axis sound-clues-scene__axis--right">선명함</span>
-          <span className="sound-clues-scene__axis sound-clues-scene__axis--bottom">
-            멀리 남아 있음
-          </span>
+          {SOUND_CLUES.map((clue, index) => {
+            const x = DOME_SEATS[index];
+            const r = getRuntime(clue.id);
+            const lit = selectedSoundId === clue.id;
+            const hovered = hoveredSoundId === clue.id;
+            return (
+              <div
+                key={clue.id}
+                className={`sound-clues-scene__lit${lit ? ' is-lit' : ''}${hovered && !lit ? ' is-hovered' : ''}${
+                  r.isPlaying ? ' is-playing' : ''
+                }`}
+                aria-hidden="true"
+              >
+                <div
+                  className="sound-clues-scene__lit-render"
+                  style={{
+                    WebkitMaskImage: `url("${domeMask}")`,
+                    maskImage: `url("${domeMask}")`,
+                    WebkitMaskPosition: `${x - RENDER_LEFT - 145}px 169px`,
+                    maskPosition: `${x - RENDER_LEFT - 145}px 169px`,
+                  }}
+                >
+                  <img src={DOME_RENDER} alt="" />
+                </div>
+                <img className="sound-clues-scene__glow" src={domeGlow} alt="" style={{ left: x - 120 }} />
+                <img className="sound-clues-scene__halo" src={domeHalo} alt="" style={{ left: x - 190 }} />
+              </div>
+            );
+          })}
+
+          <div className="sound-clues-scene__top-fade" aria-hidden="true" />
+          <div className="sound-clues-scene__bottom-fade" aria-hidden="true" />
+
+          {SOUND_CLUES.map((clue, index) => {
+            const x = DOME_SEATS[index];
+            const r = getRuntime(clue.id);
+            const listened = listenedIds.has(clue.id);
+            const selected = selectedSoundId === clue.id;
+            return (
+              <button
+                key={clue.id}
+                type="button"
+                className={`sound-clues-scene__dome${selected ? ' is-selected' : ''}${r.isPlaying ? ' is-playing' : ''}${
+                  listened ? ' is-listened' : ''
+                }`}
+                style={{ left: x - DOME_HIT_W / 2 }}
+                aria-pressed={r.isPlaying}
+                aria-label={`${clue.label}${listened ? ', 청취함' : ''}${r.isPlaying ? ', 현재 재생 중' : ''}${selected ? ', 최종 선택됨' : ''}`}
+                onClick={() => handleClocheClick(clue.id)}
+                onPointerEnter={() => setHoveredSoundId(clue.id)}
+                onPointerLeave={() => setHoveredSoundId((current) => (current === clue.id ? null : current))}
+                onFocus={() => setHoveredSoundId(clue.id)}
+                onBlur={() => setHoveredSoundId((current) => (current === clue.id ? null : current))}
+              >
+                <span className="sound-clues-scene__dome-label">{clue.label}</span>
+              </button>
+            );
+          })}
+
+          <motion.div variants={fade} initial="initial" animate="animate" transition={enterTransition(reduced)}>
+            <Question
+              archive={META.archive}
+              room={META.korean}
+              question="그 사람 곁에는 어떤 소리가 있었을까요?"
+              note="유리 돔을 누르면 소리가 들립니다."
+            />
+          </motion.div>
+
+          {focusedClue && focusedRuntime ? (
+            <>
+              <p className="sound-clues-scene__now">{focusedClue.label}</p>
+              <SilkWaveform
+                className="sound-clues-scene__wave"
+                progress={focusedRuntime.progress}
+                playing={focusedRuntime.isPlaying}
+                reduced={Boolean(reduced)}
+              />
+              <p className="sound-clues-scene__time">
+                {formatClock(focusedRuntime.currentSec)} / {formatClock(focusedRuntime.durationSec)}
+              </p>
+            </>
+          ) : null}
+
+          <StageStatus>
+            <p className="sound-clues-scene__listened">
+              <span className="sound-clues-scene__listened-count">
+                {listenedIds.size} / {SOUND_CLUES.length}
+              </span>
+              <span className="sound-clues-scene__listened-label">들어 본 소리</span>
+            </p>
+          </StageStatus>
+          <CtaRow>
+            <CtaButton disabled={!selectedSoundId} onClick={goToPositioning}>
+              이 소리로 정하기
+            </CtaButton>
+          </CtaRow>
+        </>
+      ) : (
+        <>
+          {/* ── R2B-2 위치 표시 ───────────────────────────────────────────────
+              The whole screen is the listening place. The room is only a
+              memory behind it; the field is a square the point is kept in. */}
+          <div className="sound-clues-scene__room-faint" aria-hidden="true">
+            <img src={ROOM_RENDER} alt="" />
+          </div>
+
+          <img className="sound-clues-scene__field-glow" src={fieldGlow} alt="" aria-hidden="true" />
+          <img className="sound-clues-scene__dot-grid" src={dotGrid} alt="" aria-hidden="true" />
+          <img className="sound-clues-scene__ring sound-clues-scene__ring--480" src={ring480} alt="" aria-hidden="true" />
+          <img className="sound-clues-scene__ring sound-clues-scene__ring--317" src={ring317} alt="" aria-hidden="true" />
+          <img className="sound-clues-scene__ring sound-clues-scene__ring--158" src={ring158} alt="" aria-hidden="true" />
+          <span className="sound-clues-scene__axis sound-clues-scene__axis--h" aria-hidden="true" />
+          <span className="sound-clues-scene__axis sound-clues-scene__axis--v" aria-hidden="true" />
+          {FIELD_TICKS.map((offset) => (
+            <span key={`x${offset}`} className="sound-clues-scene__tick sound-clues-scene__tick--x" style={{ left: 720 + offset }} aria-hidden="true" />
+          ))}
+          {FIELD_TICKS.map((offset) => (
+            <span key={`y${offset}`} className="sound-clues-scene__tick sound-clues-scene__tick--y" style={{ top: 280 + offset }} aria-hidden="true" />
+          ))}
+
+          <p className="sound-clues-scene__axis-label sound-clues-scene__axis-label--near" aria-hidden="true">
+            <span>NEAR</span>가까이 남아 있음
+          </p>
+          <p className="sound-clues-scene__axis-label sound-clues-scene__axis-label--far" aria-hidden="true">
+            <span>FAR</span>멀리 남아 있음
+          </p>
+          <p className="sound-clues-scene__axis-label sound-clues-scene__axis-label--blurred" aria-hidden="true">
+            <span>BLURRED</span>흐릿함
+          </p>
+          <p className="sound-clues-scene__axis-label sound-clues-scene__axis-label--clear" aria-hidden="true">
+            <span>CLEAR</span>선명함
+          </p>
 
           <div
             ref={fieldRef}
-            className={`sound-clues-scene__field${
-              position ? ' sound-clues-scene__field--placed' : ''
-            }`}
+            className={`sound-clues-scene__field${position ? ' sound-clues-scene__field--placed' : ''}`}
             /*
               A group rather than a slider: a slider has a value, and a value
               has a number, and a number is the one thing this must never put
@@ -784,38 +799,90 @@ export function SoundCluesScene() {
             onPointerCancel={handleFieldPointerUp}
             onKeyDown={handleFieldKeyDown}
           >
-            <span className="sound-clues-scene__map-orbits" aria-hidden="true"><i /><i /><i /></span>
-            <span className="sound-clues-scene__field-hair sound-clues-scene__field-hair--v" />
-            <span className="sound-clues-scene__field-hair sound-clues-scene__field-hair--h" />
-            {echo && <span key={echo.key} className="sound-clues-scene__echo" style={{ left: `${echo.x * 100}%`, top: `${echo.y * 100}%` }} aria-hidden="true">{[0, 1, 2].map((i) => <i key={i} style={{ animationDelay: `${i * 160}ms` }} />)}</span>}
-            {position ? (
+            {echo && (
               <span
-                className="sound-clues-scene__mark"
-                style={{ left: `${position.x * 100}%`, top: `${position.y * 100}%` }}
+                key={echo.key}
+                className="sound-clues-scene__echo"
+                style={{ left: `${echo.x * 100}%`, top: `${echo.y * 100}%` }}
+                aria-hidden="true"
               >
-                <span className="sound-clues-scene__mark-dot" />
+                {[0, 1, 2].map((i) => (
+                  <i key={i} style={{ animationDelay: `${i * 160}ms` }} />
+                ))}
               </span>
+            )}
+            {position ? (
+              <>
+                {/* Dashed lines from the point back to each axis (Figma
+                    "projection lines"), drawn live because they follow it. */}
+                <span
+                  className="sound-clues-scene__projection sound-clues-scene__projection--x"
+                  style={{
+                    top: `${position.y * 100}%`,
+                    left: `${Math.min(position.x, 0.5) * 100}%`,
+                    width: `${Math.abs(position.x - 0.5) * 100}%`,
+                  }}
+                  aria-hidden="true"
+                />
+                <span
+                  className="sound-clues-scene__projection sound-clues-scene__projection--y"
+                  style={{
+                    left: `${position.x * 100}%`,
+                    top: `${Math.min(position.y, 0.5) * 100}%`,
+                    height: `${Math.abs(position.y - 0.5) * 100}%`,
+                  }}
+                  aria-hidden="true"
+                />
+                <span
+                  className="sound-clues-scene__point"
+                  style={{ left: `${position.x * 100}%`, top: `${position.y * 100}%` }}
+                  aria-hidden="true"
+                >
+                  <img className="sound-clues-scene__point-glow" src={pointGlow} alt="" />
+                  <img className="sound-clues-scene__point-ring" src={pointRing} alt="" />
+                  <img className="sound-clues-scene__point-dot" src={myPoint} alt="" />
+                  {selectedClue ? <span className="sound-clues-scene__point-label">{selectedClue.label}</span> : null}
+                </span>
+              </>
             ) : null}
           </div>
-        </div>
-      </div>
 
-      {renderPlayer(selectedClue, selectedSoundId ? getRuntime(selectedSoundId) : null)}
+          <motion.div variants={fade} initial="initial" animate="animate" transition={enterTransition(reduced)}>
+            <Question
+              archive={META.archive}
+              room={META.korean}
+              question="그 사람에게 이 소리는 어디쯤 있었을까요?"
+              note="가까운지 먼지, 또렷한지 흐릿한지 점으로 찍어 주세요."
+            />
+          </motion.div>
 
-      <StageActions
-        info={
-          <p className="metric sound-clues-scene__progress">
-            <span className="metric__label">
-              {position ? '표시한 위치로 기록됩니다.' : '패드를 눌러 위치를 표시하세요.'}
-            </span>
-          </p>
-        }
-      >
-        {/* Same rule as the browse step's footer: primary only once it can be used. */}
-        <button className={`cta ${position ? 'cta--primary' : 'cta--secondary'}`} onClick={handleConfirm} disabled={!position}>
-          {position ? '다음으로' : '위치를 표시하면 이어집니다'}
-        </button>
-      </StageActions>
-    </div>
+          {selectedClue && selectedSoundId ? (
+            <>
+              <SilkWaveform
+                className="sound-clues-scene__wave sound-clues-scene__wave--compact"
+                progress={getRuntime(selectedSoundId).progress}
+                playing={getRuntime(selectedSoundId).isPlaying}
+                reduced={Boolean(reduced)}
+              />
+              <div className="sound-clues-scene__replay">
+                <p>{selectedClue.label}</p>
+                <CtaButton variant="secondary" onClick={() => handleClocheClick(selectedClue.id)}>
+                  {getRuntime(selectedSoundId).isPlaying ? '일시정지' : '다시 듣기'}
+                </CtaButton>
+              </div>
+            </>
+          ) : null}
+
+          <CtaRow>
+            <CtaButton disabled={!position} onClick={handleConfirm}>
+              이 자리로 기록하기
+            </CtaButton>
+          </CtaRow>
+        </>
+      )}
+
+      <TopBar room={ROOM_LABEL} onBoard={returnToBoard} />
+      <StageHud recordId={reportId} />
+    </Stage>
   );
 }

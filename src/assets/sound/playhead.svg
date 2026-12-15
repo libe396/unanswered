@@ -1,0 +1,17 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="45.3333" height="48" viewBox="0 0 45.3333 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="playhead" filter="url(#filter0_d_0_99)">
+<ellipse cx="22.6667" cy="24" rx="2.66667" ry="4" fill="#FAF0FF"/>
+</g>
+<defs>
+<filter id="filter0_d_0_99" x="0" y="0" width="45.3333" height="48" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feMorphology radius="4" operator="dilate" in="SourceAlpha" result="effect1_dropShadow_0_99"/>
+<feOffset/>
+<feGaussianBlur stdDeviation="8"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.8 0 0 0 0 0.58 0 0 0 0 1 0 0 0 1 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_99"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_99" result="shape"/>
+</filter>
+</defs>
+</svg>
