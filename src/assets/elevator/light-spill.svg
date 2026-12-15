@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="900" height="900" viewBox="0 0 900 900" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle id="light spill (&#235;&#172;&#184;&#237;&#139;&#136; &#235;&#146;&#164; &#235;&#185;&#155;)" cx="450" cy="450" r="450" fill="url(#paint0_radial_0_82)"/>
+<defs>
+<radialGradient id="paint0_radial_0_82" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(450 450) scale(450)">
+<stop stop-color="#8A6BFF" stop-opacity="0.2"/>
+<stop offset="1" stop-color="#8A6BFF" stop-opacity="0"/>
+</radialGradient>
+</defs>
+</svg>

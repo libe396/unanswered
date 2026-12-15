@@ -129,6 +129,7 @@ const throughBlackVariants: Variants = {
 const REBUILT_SCENES: ReadonlySet<SceneId> = new Set<SceneId>([
   'landing',
   'registration',
+  'intro',
   'introFilm',
   'board',
   'soundClues',

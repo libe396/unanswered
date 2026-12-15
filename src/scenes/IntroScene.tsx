@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { CtaButton, Stage, StageHud } from '../components/stage';
 import { useExperienceStore } from '../store/experienceStore';
+import lightSpill from '../assets/elevator/light-spill.svg';
 import './IntroScene.css';
 
 /*
@@ -16,15 +18,6 @@ const STATUS_LINES = [
   '도착했습니다.',
 ];
 
-const DUST_PARTICLES = [
-  { left: '10%', delay: 0, duration: 16 },
-  { left: '24%', delay: 4, duration: 19 },
-  { left: '39%', delay: 8, duration: 15 },
-  { left: '58%', delay: 2, duration: 21 },
-  { left: '74%', delay: 6, duration: 17 },
-  { left: '90%', delay: 10, duration: 20 },
-];
-
 /**
  * Arrival timings. This Scene does not open on the elevator — it opens on the
  * line of light the Memory Field was compressed into, which is still on screen
@@ -38,6 +31,7 @@ const STATUS_READING_HOLD_MS = 2200;
 
 export function IntroScene() {
   const completeScene = useExperienceStore((s) => s.completeScene);
+  const investigator = useExperienceStore((s) => s.investigator);
   const prefersReducedMotion = useReducedMotion();
   const timeScale = prefersReducedMotion ? 0.4 : 1;
 
@@ -174,89 +168,46 @@ export function IntroScene() {
     .filter(Boolean)
     .join(' ');
 
+  /*
+   * E2 (Figma 1502:1398): the car stands still with its doors shut, the light
+   * behind them showing only through the seam, and the readout and the one
+   * action sit in the gap of that seam. The choreography is the pre-rebuild
+   * elevator's, unchanged — the seam lighting up, the door sound, the three
+   * status lines, then 기록 열기 → floor flicker, shake, blackout.
+   */
   return (
-    <div className={sceneClass}>
-      {/* Separate from the stage because Framer owns the stage's transform for
-          the car's vibration — the camera push needs its own element. */}
-      <div className="intro-scene__camera">
+    <Stage className={sceneClass}>
       <motion.div
-        className="intro-scene__stage"
+        className="intro-scene__car"
         animate={vibrationAnimate}
         transition={vibrationTransition}
       >
-        <motion.div
-          className="intro-scene__wall intro-scene__wall--left"
-          animate={prefersReducedMotion ? {} : { opacity: [0.55, 0.68, 0.55] }}
-          transition={
-            prefersReducedMotion
-              ? { duration: 0 }
-              : { duration: 9, repeat: Infinity, ease: 'easeInOut' }
-          }
-        />
-        <motion.div
-          className="intro-scene__wall intro-scene__wall--right"
-          animate={prefersReducedMotion ? {} : { opacity: [0.6, 0.5, 0.6] }}
-          transition={
-            prefersReducedMotion
-              ? { duration: 0 }
-              : { duration: 11, repeat: Infinity, ease: 'easeInOut', delay: 1.5 }
-          }
-        />
-
-        {!prefersReducedMotion
-          ? DUST_PARTICLES.map((particle, index) => (
-              <motion.span
-                key={index}
-                className="intro-scene__dust"
-                style={{ left: particle.left }}
-                animate={{ y: ['0%', '-120%'], opacity: [0, 0.5, 0] }}
-                transition={{
-                  duration: particle.duration,
-                  delay: particle.delay,
-                  repeat: Infinity,
-                  ease: 'linear',
-                }}
-              />
-            ))
-          : null}
-
-        <div className="intro-scene__seam" />
-        <div className="intro-scene__vignette" />
+        <div className="intro-scene__door intro-scene__door--l" aria-hidden="true" />
+        <div className="intro-scene__door intro-scene__door--r" aria-hidden="true" />
+        <img className="intro-scene__spill" src={lightSpill} width={900} height={900} alt="" aria-hidden="true" />
+        <span className="intro-scene__seam intro-scene__seam--top" aria-hidden="true" />
+        <span className="intro-scene__seam intro-scene__seam--bottom" aria-hidden="true" />
 
         <motion.div
-          className="intro-scene__led"
+          className="intro-scene__floor"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 1.4 * timeScale, delay: 1.8 * timeScale }}
         >
-          <span
-            className={`intro-scene__led-floor${
-              floorFlicker ? ' intro-scene__led-floor--flicker' : ''
-            }`}
-          >
-            {floor}
-          </span>
-          <span className="intro-scene__led-caption">FLOOR</span>
+          <p className={`intro-scene__floor-no${floorFlicker ? ' is-flicker' : ''}`}>{floor}</p>
+          <p className="intro-scene__floor-caption">FLOOR</p>
+          <div className="intro-scene__floor-bars" aria-hidden="true">
+            <span /><span /><span /><span /><span className="is-current" />
+          </div>
         </motion.div>
 
-        {/*
-          One centred block: STATUS caption, the line itself, and the Scene's
-          only action. These used to be two blocks — the readout pinned near
-          the bottom and the departure CTA floating dead centre, directly on
-          top of the light seam. Merged, the seam only has to open around one
-          region, and the visitor reads the state and the way out in one place.
-
-          The CTA's slot is reserved from the start (see
-          .intro-scene__depart-slot), so the line above it does not jump when
-          departure becomes available.
-        */}
         <motion.div
           className="intro-scene__readout"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 1.2 * timeScale, delay: 2.3 * timeScale }}
         >
-          <span className="intro-scene__status-label">STATUS</span>
+          <p className="intro-scene__status-label">STATUS</p>
           <div className="intro-scene__status" aria-live="polite">
             <AnimatePresence mode="wait">
               <motion.p
@@ -272,52 +223,29 @@ export function IntroScene() {
             </AnimatePresence>
           </div>
 
-          {/* The one interaction this Scene needs: departs the elevator via the
-              same handleApprove sequence (floor flicker, doors, blackout,
-              completeScene) that a case-file "start" button used to trigger.
-              Intro Film carries the narrative now, so this says nothing about
-              why — only that the car is ready to move. */}
+          {/* The slot is reserved from the start so the line above never jumps. */}
           <div className="intro-scene__depart-slot">
             <AnimatePresence>
               {departureReady && !isApproving ? (
-                <motion.button
-                  type="button"
-                  className="cta cta--primary intro-scene__depart"
-                  onClick={handleApprove}
+                <motion.div
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.9 * timeScale, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  <span>기록 열기</span>
-                  <span className="cta__arrow" aria-hidden="true">
-                    →
-                  </span>
-                </motion.button>
+                  <CtaButton onClick={handleApprove}>기록 열기</CtaButton>
+                </motion.div>
               ) : null}
             </AnimatePresence>
           </div>
         </motion.div>
       </motion.div>
-      </div>
 
-      {/*
-        The doors sit in front of everything and are the first thing on screen.
-        The arrival seam between them is the same line of light the Memory Field
-        was compressed into one frame earlier — same position, same colour — so
-        the Scene change lands as a match cut rather than as a transition.
-      */}
-      <div className="intro-scene__arrival" aria-hidden="true">
-        <div className="intro-scene__door intro-scene__door--left" />
-        <div className="intro-scene__door intro-scene__door--right" />
-        <div className="intro-scene__arrival-glow" />
-        <div className="intro-scene__arrival-seam" />
-      </div>
+      <StageHud recordId={investigator?.reportId ?? null} />
 
-      {/* Departure no longer ends on a bright flash — it fades the whole car
-          to black, so Intro Film's own dark first frame reads as the far
-          side of the same darkness rather than a new page loading in. */}
-      <div className="intro-scene__blackout" />
-    </div>
+      {/* Departure fades the whole car to black, so Intro Film's dark first
+          frame reads as the far side of the same darkness. */}
+      <div className="intro-scene__blackout" aria-hidden="true" />
+    </Stage>
   );
 }
