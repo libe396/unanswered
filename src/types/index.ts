@@ -2,6 +2,14 @@ export type SceneId =
   | 'landing'
   | 'intro'
   | 'introFilm'
+  /** E2 — the doors open on the board. Added with the Figma rebuild. */
+  | 'elevatorArrival'
+  /**
+   * M3-C — the investigation board, the hub the rebuild puts every room
+   * behind. Unlike every other id here it is returned to again and again, so
+   * it is never added to `completedScenes`.
+   */
+  | 'board'
   | 'investigationStart'
   | 'registration'
   | 'lightArchive'

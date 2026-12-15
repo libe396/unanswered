@@ -1,0 +1,39 @@
+/* See Stage.tsx: a fixed 1920×1080 board, scaled to fit, letterboxed. */
+.stage-viewport {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg-canvas);
+}
+
+/*
+  Named `figma-stage`, not `stage`: `.stage` is the pre-rebuild two-column
+  layout in components/StageLayout.css, and its `position: relative` and
+  width were quietly winning here, which put every Figma coordinate at
+  scale² and off its seat.
+
+  Absolutely positioned rather than laid out by the viewport, and centred by
+  its own translate. A grid or flex parent treats a 1920px child wider than
+  the viewport as an overflowing item and clamps it back to the container's
+  width — which then gets scaled again, so every Figma coordinate on the stage
+  lands at scale² and nothing sits where the design puts it.
+*/
+.figma-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  height: 1080px;
+  background: var(--bg-canvas);
+  /* Scaling about the centre keeps the letterbox even on both sides. */
+  transform: translate(-50%, -50%) scale(var(--stage-scale, 1));
+  transform-origin: center center;
+  /* Korean never breaks mid-word anywhere in the exhibition. Figma's hand
+     line breaks are deliberately not carried over — keep-all does the work. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  font-family: var(--font-sans);
+  line-height: var(--lh-sans);
+  letter-spacing: var(--ls-sans);
+  color: var(--fg-primary);
+}

@@ -1,0 +1,101 @@
+/*
+  UNANSWERED — Figma Main section tokens (2026-11-20).
+
+  A direct port of the Figma variable collections `UNANSWERED / Color` and
+  `UNANSWERED / Layout`, read with get_variable_defs off the Main section
+  (fileKey R8fduIQ6rCypnW6KK5qdCA, section 1390:23351).
+
+  This file sits BESIDE styles/tokens.css rather than replacing it. Every
+  Scene written before the Figma rebuild reads the TRACE tokens (--bg-void,
+  --trace, --text-primary …) and those names still hold their own values —
+  deleting them would strip the palette out of every screen that has not been
+  rebuilt yet. New and rebuilt screens read the names below. The two systems
+  are close but not identical (TRACE's violet is #ab93ff, Figma's accent is
+  #8a6bff), so a screen reads one set or the other, never both.
+
+  Figma's variable paths are kept as the CSS names, slash to dash:
+  `violet-a/16` → --violet-a-16. Nothing in a rebuilt screen may use a raw
+  hex; if a value is missing here, read it from Figma and add it here first.
+*/
+
+:root {
+  /* ── Background ───────────────────────────────────────────────────────── */
+  --bg-canvas: #050507;    /* the ground, and the letterbox around the stage */
+  --bg-elevated: #121217;
+  --bg-raised: #1b1b20;
+  /* The report screens' own ground — a violet-leaning black, set apart from
+     --bg-canvas on purpose (Figma `core/background`). */
+  --core-background: #0a0714;
+
+  /* ── Foreground ───────────────────────────────────────────────────────── */
+  --fg-primary: #ececf2;
+  --fg-secondary: #b5b5be;
+  --fg-tertiary: #a1a0aa;
+  --fg-on-accent: #050507;   /* text ON an accent fill */
+
+  /* ── Accent ───────────────────────────────────────────────────────────── */
+  --accent-default: #8a6bff;
+  --accent-border: #8a6bff52;   /* 32% — the primary button's edge */
+  --accent-rgb: 138, 107, 255;  /* for rgba() and radial glows */
+
+  /* ── Violet ramp ──────────────────────────────────────────────────────── */
+  --violet-200: #cecaff;
+  --violet-300: #b1a7ff;   /* the eyebrow label above every question */
+  --violet-a-8: #8a6bff14;
+  --violet-a-16: #8a6bff29;
+  --violet-a-24: #8a6bff3d;
+
+  /* ── Neutral ramp ─────────────────────────────────────────────────────── */
+  --neutral-200: #c7c6ce;
+  --neutral-700: #3d3c43;
+
+  /* ── White alpha ──────────────────────────────────────────────────────── */
+  --white-a-6: #ffffff0f;
+  --white-a-12: #ffffff1f;
+  --white-a-16: #ffffff29;
+  --white-a-24: #ffffff3d;
+  --white-a-32: #ffffff52;
+
+  /* ── Border ───────────────────────────────────────────────────────────── */
+  --border-subtle: #ffffff14;
+  --border-default: #ffffff1f;
+  --border-strong: #ffffff3d;
+
+  /* ── Surface ──────────────────────────────────────────────────────────── */
+  --surface-glass: #ffffff0a;
+  --surface-glass-strong: #ffffff0f;
+
+  /* ── Overlay ──────────────────────────────────────────────────────────── */
+  --overlay-dim: #05050766;    /* 40% — dims a render behind UI */
+  --overlay-scrim: #050507b8;  /* 72% — behind a modal */
+
+  /* ── Type ─────────────────────────────────────────────────────────────── */
+  /* Three families, no exceptions (see §1 of the rebuild spec):
+     Pretendard  — all Korean,            140% / -0.02em
+     Geist Mono  — Latin labels, numbers,  140% /  0.06em
+     Bebas Neue  — logo, FINAL REPORT, the report's big numerals, 90% / 0 */
+  --font-sans: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+  --font-geist-mono: 'Geist Mono', ui-monospace, monospace;
+  --font-bebas: 'Bebas Neue', var(--font-sans);
+
+  --lh-sans: 1.4;
+  --ls-sans: -0.02em;
+  --lh-mono: 1.4;
+  --ls-mono: 0.06em;
+  --lh-bebas: 0.9;
+  --ls-bebas: 0;
+
+  /* ── Layout — 1920 × 1080, 12 columns ─────────────────────────────────── */
+  --stage-w: 1920;
+  --stage-h: 1080;
+  --grid-margin: 120px;
+  --grid-gutter: 24px;
+  --grid-column: 118px;   /* (1920 - 240 - 11×24) / 12 */
+
+  /* The fixed seats every screen shares. A question never moves; neither does
+     a CTA. Both are measured from the 1920×1080 stage, not the viewport. */
+  --question-x: 120px;
+  --question-y: 164px;
+  --cta-right: 120px;        /* right edge at x1800 */
+  --cta-center-y: 929.5px;   /* the CTA row's vertical centre */
+}

@@ -1,341 +1,131 @@
-/* Landing — the approved scan direction (lab/landing-scan.html).
-
-   One record in the middle of a dark room, read from the left. Every size here
-   is viewport-proportional with no fixed pixel ceiling: the venue screen is a
-   24" iMac at 2240×1260 and the same composition has to hold at 1440×900 and
-   1280×720. This proportional scale is local to Landing and deliberately does
-   not touch the global type tokens or any other Scene. */
-.landing-scene {
-  position: relative;
-  width: 100%;
-  height: 100dvh;
-  min-height: 560px;
-  overflow: hidden;
-  background: #040406;
-  isolation: isolate;
-  cursor: pointer;
-}
-
-.landing-scene--touch { cursor: default; }
-
-/* Neutral, near-black room. Deliberately almost colourless — any violet here
-   turns the whole screen into a lit set and the record into something that
-   glows, which is the opposite of what this graphic is. */
-.landing-scene__room {
+/* M0 — Figma 1340:161. */
+.landing-scene__field {
   position: absolute;
   inset: 0;
-  z-index: 0;
-  background: radial-gradient(
-    ellipse 44% 58% at 50% 50%,
-    rgb(18, 18, 20) 0%,
-    rgb(8, 8, 10) 55%,
-    rgb(3, 3, 4) 100%
-  );
-  transition: background 1.8s var(--ease-scene);
+  overflow: hidden;
+}
+
+/* The subject's seat on the board at M0's zoom: board (890,316) 300×392 at
+   scale 1.7399, origin (−850,−352). Only the trace reads it. */
+.landing-scene__subject-probe {
+  position: absolute;
+  left: 698px;
+  top: 198px;
+  width: 522px;
+  height: 682px;
   pointer-events: none;
 }
 
-.landing-scene--field-active .landing-scene__room {
+.landing-scene__spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* Fixed where Figma draws it; M0 does not follow the cursor. */
   background: radial-gradient(
-    ellipse 44% 58% at 50% 50%,
-    rgb(15, 15, 17) 0%,
-    rgb(6, 6, 8) 55%,
-    rgb(2, 2, 3) 100%
+    1066.7px 981.8px at 921.6px 540px,
+    rgba(5, 5, 8, 0) 0%,
+    rgba(5, 5, 8, 0.03) 35%,
+    rgba(5, 5, 8, 0.35) 70%,
+    rgba(5, 5, 8, 0.7) 100%
   );
 }
 
-/* ── top line ──────────────────────────────────────────────────────────── */
-
-.landing-scene__top {
+.landing-scene__case {
   position: absolute;
-  z-index: 5;
-  left: 0;
-  right: 0;
-  top: 0;
+  left: 120px;
+  top: 88px;
+  margin: 0;
+  font-family: var(--font-geist-mono);
+  font-size: 12px;
+  line-height: var(--lh-mono);
+  letter-spacing: 0.72px;
+  text-transform: uppercase;
+  color: var(--fg-secondary);
+  white-space: nowrap;
+  z-index: 20;
+}
+
+.landing-scene__invitation {
+  position: absolute;
+  left: 120px;
+  top: 400px;
+  width: 360px;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: clamp(28px, 2.6vw, 56px) max(clamp(40px, 3.4vw, 80px), env(safe-area-inset-right, 0px)) 0
-    max(clamp(40px, 3.4vw, 80px), env(safe-area-inset-left, 0px));
-  pointer-events: none;
-  transition: opacity 0.3s;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  z-index: 20;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.6);
 }
 
-.landing-scene__wordmark {
-  width: clamp(110px, 8.4vw, 190px);
-  height: auto;
-  display: block;
-  opacity: 0.9;
-}
-
-.landing-scene__catalog {
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  height: clamp(34px, 2.5vw, 54px);
-  padding: 0 clamp(14px, 1vw, 22px);
-  border: 1px solid var(--line-strong);
-  background: rgba(255, 255, 255, 0.035);
-  color: var(--text-secondary);
-  font-size: clamp(13px, 0.9vw, 19px);
-  text-decoration: none;
-  transition: color 0.2s, border-color 0.2s, background 0.2s;
-}
-
-.landing-scene__catalog span {
-  color: var(--trace);
-  transition: transform 0.2s;
-}
-
-.landing-scene__catalog:is(:hover, :focus-visible) {
-  color: var(--text-primary);
-  border-color: rgba(var(--color-signal-rgb), 0.6);
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.landing-scene__catalog:hover span { transform: translate(2px, -2px); }
-
-/* ── what the record says ──────────────────────────────────────────────── */
-
-.landing-scene__say {
-  position: absolute;
-  z-index: 5;
-  left: max(48px, 7vw, env(safe-area-inset-left, 0px));
-  top: 51%;
-  transform: translateY(-46%);
-  width: 30vw;
-  display: grid;
-  gap: 14px;
-  pointer-events: none;
-  transition: opacity 0.25s;
-}
-
-.landing-scene__headline {
+.landing-scene__eyebrow {
   margin: 0;
-  font-family: var(--font-kr);
-  font-weight: 450;
-  font-size: clamp(32px, 3.3vw, 76px);
-  line-height: 1.28;
-  letter-spacing: -0.035em;
-  color: var(--color-text);
-  /* Two lines are held from the start, so the record does not shift while the
-     sentence is still being typed. */
-  white-space: pre-line;
-  min-height: 2.56em;
-  word-break: keep-all;
+  font-family: var(--font-geist-mono);
+  font-size: 12px;
+  line-height: var(--lh-mono);
+  letter-spacing: 0.72px;
+  color: var(--accent-default);
 }
 
-.landing-scene__cursor {
-  display: inline-block;
-  width: 0.42em;
-  height: 0.92em;
-  margin-left: 6px;
-  vertical-align: -0.08em;
-  background: #aa8eee;
-  animation: landing-cursor-blink 1.05s steps(1) infinite;
-}
-
-@keyframes landing-cursor-blink {
-  50% { opacity: 0; }
-}
-
-.landing-scene__description {
-  margin: 0;
-  font-size: clamp(14px, 1.05vw, 23px);
-  line-height: 1.6;
-  color: var(--text-secondary);
-  opacity: 0;
-  transition: opacity 0.8s ease;
-  word-break: keep-all;
-}
-
-.landing-scene__description.is-visible { opacity: 1; }
-
-/* ── the way in ────────────────────────────────────────────────────────── */
-
-.landing-scene__prompt {
-  justify-self: start;
-  margin-top: 18px;
-  pointer-events: auto;
-  display: grid;
-  gap: 10px;
-  justify-items: start;
-  text-align: left;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-.landing-scene__prompt strong {
+.landing-scene__lines {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  font: 400 clamp(19px, 1.4vw, 31px) / 1 var(--font-display);
-  letter-spacing: 0.12em;
-  animation: landing-prompt-breathe 2.8s ease-in-out infinite;
-}
-
-.landing-scene__prompt strong::before {
-  content: '';
-  width: 28px;
-  height: 1px;
-  background: var(--trace);
-}
-
-.landing-scene__prompt span {
-  font-size: clamp(12px, 0.88vw, 19px);
-  color: var(--text-tertiary);
-}
-
-@keyframes landing-prompt-breathe {
-  0%, 100% { opacity: 0.55; }
-  50% { opacity: 1; }
-}
-
-.landing-scene__prompt:focus-visible,
-.landing-scene__catalog:focus-visible,
-.landing-scene__copy:focus-visible,
-.landing-scene__continue:focus-visible {
-  outline: 2px solid var(--color-signal);
-  outline-offset: 6px;
-}
-
-.landing-scene__prompt:disabled { cursor: default; }
-
-.landing-scene__sound-note {
-  justify-self: start;
-  margin: 14px 0 0;
-  font-size: clamp(12px, 0.88vw, 19px);
-  line-height: 1.6;
-  color: var(--text-secondary);
-  opacity: 0;
-  transition: opacity 0.8s ease;
-  word-break: keep-all;
-}
-
-.landing-scene__sound-note.is-visible { opacity: 1; }
-
-/* ── touch devices: this exhibition is made for a desktop ──────────────── */
-
-.landing-scene__touch-note {
-  margin-top: 18px;
-  display: grid;
-  gap: 16px;
-  justify-items: start;
-  pointer-events: auto;
-}
-
-.landing-scene__touch-note p {
-  margin: 0;
-  max-width: 34ch;
-  font-size: clamp(13px, 0.95vw, 19px);
-  line-height: 1.7;
-  color: var(--text-secondary);
-  word-break: keep-all;
-}
-
-.landing-scene__copy {
-  min-height: 48px;
-  padding: 0 24px;
-  border: 1px solid var(--line-strong);
-  background: rgba(255, 255, 255, 0.035);
-  color: var(--color-text);
-  font: 400 clamp(13px, 0.95vw, 18px) var(--font-kr);
-  cursor: pointer;
-}
-
-.landing-scene__link-text {
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--text-tertiary);
-  word-break: break-all;
-  user-select: all;
-}
-
-.landing-scene__continue {
-  padding: 4px 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: none;
-  color: var(--text-tertiary);
-  font: 400 13px var(--font-kr);
-  cursor: pointer;
-}
-
-.landing-scene__continue:hover { color: var(--color-text); }
-
-/* ── the hidden field that still owns the entry timing ─────────────────── */
-
-.landing-scene__visual {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-  isolation: isolate;
-}
-
-.landing-scene__figure {
-  position: absolute;
-  inset: 0;
+  flex-direction: column;
+  gap: 20px;
   width: 100%;
-  height: 100%;
-  pointer-events: none;
 }
 
-.landing-scene__figure .memory-field { opacity: 0; }
-.landing-scene__figure .memory-field__canvas { pointer-events: none; }
-
-/* ── entry ─────────────────────────────────────────────────────────────── */
-
-.landing-scene--entering .landing-scene__say,
-.landing-scene--entering .landing-scene__top {
-  opacity: 0;
-  pointer-events: none;
+.landing-scene__title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 32px;
+  line-height: var(--lh-sans);
+  letter-spacing: -0.64px;
+  color: var(--fg-primary);
 }
 
-/* ── narrow screens ────────────────────────────────────────────────────── */
-
-@media (max-width: 860px) {
-  .landing-scene__say {
-    left: 24px;
-    right: 24px;
-    width: auto;
-    top: auto;
-    bottom: 7dvh;
-    transform: none;
-    align-content: end;
-  }
-  .landing-scene__headline { font-size: clamp(26px, 6.6vw, 40px); }
-  .landing-scene__top { padding: 24px; }
-  .landing-scene__wordmark { width: 128px; }
-  /* The pinned analysis notes are measured against the print; on a narrow
-     screen there is no margin left for them to lead out into. */
-  .landing-record__note,
-  .landing-record__leaders { display: none; }
-  .landing-record {
-    --record-left: 50%;
-    --record-top: 34%;
-  }
-  .landing-record__record { height: calc(38vh - 60px); }
-  .landing-record__plate,
-  .landing-record__ghost { height: 40vh; }
-  .landing-record__glow { width: 42vh; }
+.landing-scene__sub {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: var(--lh-sans);
+  letter-spacing: -0.3px;
+  color: var(--fg-secondary);
 }
 
-@media (max-height: 650px) and (min-width: 861px) {
-  .landing-record__record { height: calc(62vh - 60px); }
+/* The case file, set right-aligned against the right margin (1340:243). */
+.landing-scene__file {
+  position: absolute;
+  left: 1620px;
+  top: 476px;
+  width: 198px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  text-align: right;
+  z-index: 20;
+  font-family: var(--font-geist-mono);
+  font-size: 12px;
+  line-height: var(--lh-mono);
+  letter-spacing: 0.72px;
+  white-space: nowrap;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .landing-scene__room { transition: none; }
-  .landing-scene__cursor,
-  .landing-scene__prompt strong { animation: none; }
-  .landing-scene__catalog span,
-  .landing-scene__catalog:hover span { transition: none; transform: none; }
-  .landing-scene__description { transition: none; }
-  .landing-scene__sound-note { transition: none; }
+.landing-scene__file p {
+  margin: 0;
+}
+
+.landing-scene__file-dim { color: var(--fg-tertiary); }
+.landing-scene__file-line { color: var(--fg-secondary); }
+.landing-scene__file-accent { color: var(--accent-default); }
+
+/* Korean inside a mono line keeps Pretendard and its own tracking — Geist
+   Mono has no Hangul, and letting it fall back glyph by glyph inside a
+   0.06em rule spaces the syllables wrongly. */
+.landing-scene__file-ko {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  letter-spacing: -0.32px;
 }

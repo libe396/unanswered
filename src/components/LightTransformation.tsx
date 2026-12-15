@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { renderLightGraphic } from '../lib/lightRenderer.js';
 import type { LightAnalysisRules } from '../types';
+import { CtaButton, CtaRow } from './stage';
 import './LightTransformation.css';
 
 type Point = { x: number; y: number };
@@ -81,9 +82,13 @@ export function LightTransformation({ src, rules, onConfirm, saved, startedAt }:
   const done = step === 4;
   const replay = () => { stopped.current=false; setTime(0); setStep(0); setCompare(false); setRun(n=>n+1); };
   const photoOpacity = done ? (compare ? 1 : 0) : reducedMotion ? (step < 3 ? 1 : 0) : 1-progress(time,2350,4700)*.92;
+  const keywords = rules.emotionKeywords ?? [];
+  const swatchCount = 5;
+  /* R1B-3: the swatches come out of the photo one by one while it bleeds into light. */
+  const extracted = done ? swatchCount : reducedMotion ? (step >= 1 ? swatchCount : 0) : Math.floor(progress(time, 1500, 4700) * swatchCount + (step >= 1 ? 1 : 0));
+  const skip = () => { stopped.current = true; setTime(8400); setStep(4); setRun(n => n + 1); };
   return <section className={`light-transformation${reducedMotion ? ' light-transformation--static' : ''}`} data-step={step} aria-label="사진에서 빛으로 이어지는 과정">
-    <p className="light-transformation__eyebrow">빛의 흔적</p><h1 aria-live="polite">{captions[step]}</h1>
-    <div className="light-transformation__stage">
+    <div className="light-transformation__stage" data-node-id="1556:1459">
       {[0,1,2,3].map(index=><canvas key={index} ref={node=>{layers.current[index]=node;}} className="light-transformation__layer" style={{opacity: done ? 0 : reducedMotion ? (step===3 && index===3 ? 1 : 0) : progress(time,...([[2600,4650],[3900,4700],[6350,7350],[7500,8400]][index] as [number,number]))}} aria-hidden="true" />)}
       <div className="light-transformation__photo" style={{width:`${Math.min(1,ratio)*100}%`,height:`${Math.min(1,1/ratio)*100}%`,opacity:step===3?0:photoOpacity}}>
         <img src={src} alt="선택한 원본 사진" onLoad={e=>setRatio(e.currentTarget.naturalWidth/e.currentTarget.naturalHeight)} />
@@ -103,6 +108,35 @@ export function LightTransformation({ src, rules, onConfirm, saved, startedAt }:
       <svg className="light-transformation__result-lines" viewBox="0 0 1000 1000" style={{opacity:done?0:reducedMotion?(step===2?1:0):progress(time,5100,5700)*(1-progress(time,6400,7300))}} aria-hidden="true">{field.current.lines.map((line,i)=><path key={i} d={`M${line.start.x},${line.start.y}Q${line.control.x},${line.control.y} ${line.end.x},${line.end.y}`} stroke={line.color} fill="none" strokeWidth="3" pathLength="1" strokeDasharray="1" strokeDashoffset={reducedMotion?0:1-progress(time,5200,6350)} />)}</svg>
       <canvas ref={canvas} width={1000} height={1000} className="light-transformation__result" style={{opacity:done&&!compare?1:0}} aria-label="선택한 사진의 분석으로 생성한 빛 그래픽" />
     </div>
-    {done ? <><button className="cta cta--primary" disabled={saved} onClick={onConfirm}>{saved?'남겼습니다':'이 빛으로 남기기'}</button><div className="light-transformation__tools"><button aria-pressed={compare} onClick={()=>setCompare(!compare)}>{compare?'빛 그래픽으로 돌아가기':'원본과 비교'}</button><button onClick={replay}>변환 과정 다시 보기</button></div></> : <button className="light-transformation__skip" onClick={()=>{stopped.current=true;setTime(8400);setStep(4);setRun(n=>n+1);}}>결과 바로 보기</button>}
+    <div className="light-transformation__edge" aria-hidden="true" />
+    {done ? <>
+      {/* R1B-4 result (1381:255) */}
+      <div className="light-transformation__result-text" data-node-id="1381:255">
+        <p className="light-transformation__meta">{[rules.palette[0]?.toLowerCase(), ...keywords].filter(Boolean).join(' · ')}</p>
+        <p className="light-transformation__caption" aria-live="polite">{captions[4]}</p>
+      </div>
+      <CtaRow>
+        <CtaButton variant="secondary" onClick={()=>setCompare(!compare)}>{compare?'빛 그래픽으로 돌아가기':'원본과 비교'}</CtaButton>
+        <CtaButton variant="secondary" onClick={replay}>변환 과정 다시 보기</CtaButton>
+        <CtaButton disabled={saved} onClick={onConfirm}>{saved?'남겼습니다':'이 빛으로 남기기'}</CtaButton>
+      </CtaRow>
+    </> : <>
+      {/* R1B-3 palette extraction (1386:270) */}
+      <div className="light-transformation__palette" data-node-id="1386:270">
+        <p className="light-transformation__caption light-transformation__caption--small" aria-live="polite">{captions[step]}</p>
+        <div className="light-transformation__swatches">
+          {Array.from({ length: swatchCount }, (_, i) => {
+            const color = i < extracted ? rules.palette[i] : undefined;
+            return <div key={i} className={`light-transformation__swatch${color ? ' is-extracted' : ''}`}>
+              <span className="light-transformation__chip" style={color ? { background: color } : undefined} />
+              <span className="light-transformation__hex">{color ? color.toUpperCase() : '— —'}</span>
+            </div>;
+          })}
+        </div>
+      </div>
+      <CtaRow>
+        <CtaButton variant="secondary" onClick={skip}>결과 바로 보기</CtaButton>
+      </CtaRow>
+    </>}
   </section>;
 }

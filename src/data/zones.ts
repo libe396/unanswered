@@ -35,6 +35,12 @@ export const ZONE_INFO: Record<SceneId, { zone: string; label: string }> = {
   // continuing the film's black-out, not a new space with its own heading.
   investigationStart: { zone: 'ZONE 01', label: 'Investigation Start' },
   registration: { zone: 'ZONE 02', label: 'Registration' },
+  /* Added by the Figma rebuild. Neither is ever rendered: both screens carry
+     the rebuilt HUD and their own labels, and ZoneLabel is skipped on every
+     rebuilt Scene (see REBUILT_SCENES in SceneController). The entries exist
+     only so this stays a total Record over SceneId. */
+  elevatorArrival: { zone: 'ZONE 01', label: 'Elevator Arrival' },
+  board: { zone: 'BOARD', label: '조사 보드' },
   lightArchive: { zone: 'ZONE 03', label: 'Light Archive' },
   // Unreachable in the real flow — see the SCENE_ORDER comment in
   // experienceStore.ts. Kept out of the visitor-facing 01–08 run entirely

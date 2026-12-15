@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Stage, StageHud } from '../components/stage';
 import { useExperienceStore } from '../store/experienceStore';
 import { setFilmMuted } from '../hooks/useFilmSound';
 import './IntroFilmScene.css';
+
+/** B1 → B5. The elevator before this left the car at B1. */
+const FLOORS = ['B1', 'B2', 'B3', 'B4', 'B5'];
 
 /**
  * Fade-to-black on the film's last frame, then a short held silence before
@@ -14,6 +18,18 @@ const POST_BLACK_HOLD_MS = 500;
 const VIDEO_SRC = `${import.meta.env.BASE_URL}video/intro-film.mp4?v=d53cf6c2d5b4`;
 
 /**
+ * The descent (Figma E1, 1344:161), with the film left uncovered.
+ *
+ * Figma plays the film behind two translucent elevator doors. Built that way
+ * it laid a 68% dim over the whole picture and a seam of light down its
+ * middle, and the user found the film too dark to watch and the elevator
+ * awkward (2026-11-20); the pre-rebuild elevator now comes before this
+ * instead. What stays from E1 is the floor counter running B1→B5 and the HUD,
+ * each sitting on a soft gradient at its own edge rather than a dim over all
+ * of it. The video logic below is untouched — the film still ends on its own
+ * `ended` event, never on a timer, and there is still no skip and no
+ * sound-off.
+ *
  * The bridge between the elevator and the first investigation Scene. It is
  * deliberately not a "video player" — advancing past it is still driven by
  * the video's own `ended` event (never a timer guessing at duration), so a
@@ -26,6 +42,7 @@ const VIDEO_SRC = `${import.meta.env.BASE_URL}video/intro-film.mp4?v=d53cf6c2d5b
  */
 export function IntroFilmScene() {
   const completeScene = useExperienceStore((s) => s.completeScene);
+  const investigator = useExperienceStore((s) => s.investigator);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [frameReady, setFrameReady] = useState(false);
   const [needsGesture, setNeedsGesture] = useState(false);
@@ -134,8 +151,12 @@ export function IntroFilmScene() {
     .filter(Boolean)
     .join(' ');
 
+  // The car descends across the film: B1 at the top, B5 as it ends.
+  const floorIndex = Math.min(FLOORS.length - 1, Math.floor(progress * FLOORS.length));
+
   return (
-    <div className={sceneClass} onContextMenu={(event) => event.preventDefault()}>
+    <Stage className={sceneClass}>
+    <div className="intro-film-scene__car" onContextMenu={(event) => event.preventDefault()}>
       <video
         ref={videoRef}
         className="intro-film-scene__video"
@@ -171,7 +192,32 @@ export function IntroFilmScene() {
         />
       </div>
 
+      {/* Only the edges are shaded — enough for the floor counter above and the
+          HUD below to read — and the film itself is left at full brightness. */}
+      <div className="intro-film-scene__shade intro-film-scene__shade--top" aria-hidden="true" />
+      <div className="intro-film-scene__shade intro-film-scene__shade--bottom" aria-hidden="true" />
+
+      <div className="intro-film-scene__floor" data-node-id="1344:166">
+        <p className="intro-film-scene__floor-no">{FLOORS[floorIndex]}</p>
+        <div className="intro-film-scene__floor-bars" aria-hidden="true">
+          {FLOORS.map((floor, index) => (
+            <span
+              key={floor}
+              className={[
+                'intro-film-scene__floor-bar',
+                index <= floorIndex ? 'is-passed' : '',
+                index === floorIndex ? 'is-current' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            />
+          ))}
+        </div>
+      </div>
+
       <div className="intro-film-scene__curtain" aria-hidden="true" />
     </div>
+    <StageHud recordId={investigator?.reportId ?? null} />
+    </Stage>
   );
 }

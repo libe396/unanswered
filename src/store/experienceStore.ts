@@ -22,23 +22,50 @@ import { generateReportId } from '../utils/id';
 // own file, type, and store field are untouched (see markRecordLayerFirstVisit
 // and RecordLayerFirstVisitData below) so nothing downstream that still
 // references the id breaks — it is simply never visited.
+/*
+  The Figma rebuild (2026-11-20) turned the straight line into a board.
+
+  Up to the board this is still a sequence, and `getFurthestAllowedScene`
+  still walks it. After the board it is not: the visitor goes into a room,
+  the room sends them back to the board, and the board decides what may be
+  opened next (see lib/board.ts). The rooms are listed here anyway, in their
+  locking order, because `getFurthestAllowedScene` needs a total order to
+  fall back on and because DevSceneNavigator builds its list from it.
+
+  Scenes that left the flow — 'investigationStart', 'recordLayerFirstVisit',
+  'zone03Intro', the three 'collectedTrace' beats, 'recordLayerSecondVisit'
+  and the rebuild's own E2 'elevatorArrival' — are simply absent. Their
+  files, types and store fields are untouched, exactly as
+  'recordLayerFirstVisit' has been since it was dropped; nothing that still
+  references an id breaks, the ids are just never visited. What replaced
+  them: the investigation letter is folded into M0's invitation, and the
+  Collected Trace readouts are now the board's own A1–A4 collection beat.
+
+  'intro' — the pre-rebuild elevator, with its doors, its 3F→B1 readout and
+  its door sound — is back, unchanged, after the user tried the Figma E1/E2
+  doors and found them awkward (2026-11-20). It now follows the pass rather
+  than the landing, and the film still follows it.
+*/
 export const SCENE_ORDER: SceneId[] = [
   'landing',
+  'registration',
   'intro',
   'introFilm',
-  'investigationStart',
-  'registration',
+  'board',
   'lightArchive',
-  'collectedTrace01',
-  'zone03Intro',
   'soundClues',
-  'collectedTrace02',
   'memorySketch',
-  'collectedTrace03',
   'sentenceClues',
-  'recordLayerSecondVisit',
   'finalReport',
 ];
+
+/** The four rooms, which return to the board rather than to each other. */
+const ROOM_SCENES: ReadonlySet<SceneId> = new Set<SceneId>([
+  'lightArchive',
+  'soundClues',
+  'memorySketch',
+  'sentenceClues',
+]);
 
 /**
  * Scenes Back steps over: transit and readouts, not work screens to revisit.
@@ -75,6 +102,13 @@ interface ExperienceState {
    * place that ever sets it to `'summary'`.
    */
   devFinalReportEntryStage: 'sequence' | 'summary';
+  /**
+   * The room whose record the board still has to collect (A1–A4), or null.
+   *
+   * Navigation rather than answer data, so — like `currentScene` — it is
+   * deliberately absent from `partialize` and never survives a reload.
+   */
+  justRecorded: SceneId | null;
   landing: LandingData;
   investigator: Investigator | null;
   lightArchive: LightArchiveData | null;
@@ -103,6 +137,12 @@ interface ExperienceState {
   setSceneBehavior: (record: SceneBehaviorRecord) => void;
   markFinalReportGenerated: () => void;
   completeScene: (id: SceneId) => void;
+  /** Open a room from the board. The board checks the lock before calling. */
+  enterRoom: (id: SceneId) => void;
+  /** Leave a room without finishing it — the top bar's `← BOARD`. */
+  returnToBoard: () => void;
+  /** The board has played the collection beat; forget which room it was for. */
+  clearJustRecorded: () => void;
   /** Dev-only direct scene jump. Never expose in user-facing UI. */
   goToScene: (id: SceneId) => void;
   /**
@@ -122,6 +162,7 @@ const initialState = {
   currentScene: SCENE_ORDER[0],
   completedScenes: [] as SceneId[],
   devFinalReportEntryStage: 'sequence' as 'sequence' | 'summary',
+  justRecorded: null as SceneId | null,
   landing: {
     enteredAt: 0,
     timeToEnterMs: 0,
@@ -217,6 +258,15 @@ export const useExperienceStore = create<ExperienceState>()(
           const completedScenes = state.completedScenes.includes(id)
             ? state.completedScenes
             : [...state.completedScenes, id];
+          /*
+            A room always hands the visitor back to the board, which then
+            plays the collection beat for the room they just left (A1–A4) and
+            unlocks the next card. `justRecorded` is how the board knows which
+            one — it is read once and cleared, and is never persisted.
+          */
+          if (ROOM_SCENES.has(id)) {
+            return { completedScenes, currentScene: 'board' as SceneId, justRecorded: id };
+          }
           return {
             completedScenes,
             // Revisiting a completed scene must not skip its completed neighbours.
@@ -226,10 +276,25 @@ export const useExperienceStore = create<ExperienceState>()(
           };
         }),
 
+      enterRoom: (id) => set({ currentScene: id, justRecorded: null }),
+
+      returnToBoard: () => set({ currentScene: 'board', justRecorded: null }),
+
+      clearJustRecorded: () => set({ justRecorded: null }),
+
       goToScene: (id) => set({ currentScene: id }),
 
       goToPreviousScene: () =>
         set((state) => {
+          /*
+            Every room's way out is the board, not the room before it — the
+            top bar says so (`← BOARD`). Without this, Back out of SOUND would
+            walk into LIGHT, which the visitor has already recorded and did
+            not ask to see again.
+          */
+          if (ROOM_SCENES.has(state.currentScene)) {
+            return { currentScene: 'board' as SceneId, justRecorded: null };
+          }
           const index = SCENE_ORDER.indexOf(state.currentScene);
           if (index <= 0) return {};
           let previous = index - 1;
