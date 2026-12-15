@@ -405,7 +405,10 @@ export function MemorySketchScene() {
   const fade = enter(reduced);
 
   return (
-    <Stage className={`memory-sketch-scene memory-sketch-scene--${phase}`}>
+    <Stage
+      className={`memory-sketch-scene memory-sketch-scene--${phase}`}
+      backdrop={roomIllustrationUrl}
+    >
       {/* ── room sketch (1417:163) ────────────────────────────────────────────
           The room fills the stage; the stroke canvas is laid over the same box
           so the two rects stay identical by construction. Stroke points stay

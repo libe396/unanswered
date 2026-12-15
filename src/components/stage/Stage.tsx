@@ -17,6 +17,12 @@ import './Stage.css';
  * screen this exhibition is checked on) lands on 1.166×; a 1440×900 laptop on
  * 0.75×. Desktop only: there is no mobile layout, by design.
  *
+ * When the window is not 16:9 the letterbox is filled rather than left bare
+ * (2026-12-15): the stage's own edges fade out on the letterboxed axis, and a
+ * scene drawn over a room render passes it as `backdrop`, laid behind the
+ * stage blurred and dimmed so the room carries on into the margin. The layout
+ * itself does not reflow; at exactly 16:9 (the booth iMac) neither is drawn.
+ *
  * Mounted per screen rather than once around the whole app, because screens
  * that have not been rebuilt yet are still fluid and must not be trapped in a
  * fixed 1920 box. Once the last one is rebuilt this can be hoisted to
@@ -36,27 +42,52 @@ export function useStageScale() {
   return useContext(StageScaleContext);
 }
 
-export function Stage({ children, className }: { children: ReactNode; className?: string }) {
-  const [scale, setScale] = useState(() =>
+export function Stage({
+  children,
+  className,
+  backdrop,
+}: {
+  children: ReactNode;
+  className?: string;
+  /** A room render to carry on, blurred, into the letterbox. */
+  backdrop?: string;
+}) {
+  const [viewport, setViewport] = useState(() =>
     typeof window === 'undefined'
-      ? 1
-      : Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H),
+      ? { w: STAGE_W, h: STAGE_H }
+      : { w: window.innerWidth, h: window.innerHeight },
   );
 
   useEffect(() => {
-    const measure = () =>
-      setScale(Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H));
+    const measure = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   }, []);
 
+  const scale = Math.min(viewport.w / STAGE_W, viewport.h / STAGE_H);
+  // Which axis has a letterbox, if any. Under 2 screen px of margin is a
+  // rounding difference, not a letterbox.
+  const marginX = viewport.w - STAGE_W * scale;
+  const marginY = viewport.h - STAGE_H * scale;
+  const letterbox = marginX >= 2 ? 'x' : marginY >= 2 ? 'y' : null;
+
   const style = useMemo(() => ({ '--stage-scale': scale }) as CSSProperties, [scale]);
+  const stageClass = ['figma-stage', letterbox && `figma-stage--fade-${letterbox}`, className]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <StageScaleContext.Provider value={scale}>
       <div className="stage-viewport">
-        <div className={className ? `figma-stage ${className}` : 'figma-stage'} style={style}>
+        {backdrop && letterbox ? (
+          <div
+            className="stage-viewport__backdrop"
+            style={{ backgroundImage: `url("${backdrop}")` }}
+            aria-hidden="true"
+          />
+        ) : null}
+        <div className={stageClass} style={style}>
           {children}
         </div>
       </div>

@@ -1,4 +1,5 @@
-/* See Stage.tsx: a fixed 1920×1080 board, scaled to fit, letterboxed. */
+/* See Stage.tsx: a fixed 1920×1080 board, scaled to fit; the letterbox is
+   filled by a blurred backdrop and the stage's faded edges. */
 .stage-viewport {
   position: fixed;
   inset: 0;
@@ -40,4 +41,36 @@
   line-height: var(--lh-sans);
   letter-spacing: var(--ls-sans);
   color: var(--fg-primary);
+}
+
+/*
+  The room render behind the stage, filling the letterbox (Stage `backdrop`).
+  Cover-sized to the window, so it never lines up with the stage's own copy:
+  the blur and the dim make it read as the same room out of focus, not a
+  second picture. Inset negative so the blur has no lit rim at the window edge.
+*/
+.stage-viewport__backdrop {
+  position: absolute;
+  inset: -80px;
+  background-color: var(--bg-canvas);
+  background-position: center;
+  background-size: cover;
+  filter: blur(48px) brightness(0.4) saturate(0.8);
+  pointer-events: none;
+}
+
+/*
+  Only the letterboxed axis fades: room renders that run to the frame edge
+  dissolve into the backdrop instead of ending on a hard line. 72 stage px at
+  the sides, where nothing sits closer than 120; 40 at top and bottom, where
+  the StageHud footer (SOUND ON, record id) sits 49 px from the edge.
+*/
+.figma-stage--fade-x {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 72px, #000 calc(100% - 72px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 72px, #000 calc(100% - 72px), transparent 100%);
+}
+
+.figma-stage--fade-y {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
 }

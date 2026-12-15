@@ -632,7 +632,10 @@ export function SoundCluesScene() {
   const fade = enter(reduced);
 
   return (
-    <Stage className={`sound-clues-scene sound-clues-scene--${phase}`}>
+    <Stage
+      className={`sound-clues-scene sound-clues-scene--${phase}`}
+      backdrop={phase === 'browse' ? DOME_RENDER : undefined}
+    >
       {phase === 'browse' ? (
         <>
           {/* ── R2B-1 소리 고르기 ─────────────────────────────────────────────

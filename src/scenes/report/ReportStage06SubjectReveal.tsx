@@ -194,7 +194,10 @@ export function ReportStage06SubjectReveal({ locked, onAdvance }: Props) {
   }
 
   return (
-    <Stage className={`report-reveal${showGather ? ' report-reveal--gather' : ''}`}>
+    <Stage
+      className={`report-reveal${showGather ? ' report-reveal--gather' : ''}`}
+      backdrop={showGather ? screenRender : undefined}
+    >
       {/* ── R5B-2: the figure fills with the visitor's traces ──────────── */}
       {choice !== null ? (
         <motion.div

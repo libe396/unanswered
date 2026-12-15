@@ -211,7 +211,7 @@ export function LightArchiveScene() {
   const fade = enter(reduced);
 
   return (
-    <Stage className={`light-archive-scene light-archive-scene--${phase}`}>
+    <Stage className={`light-archive-scene light-archive-scene--${phase}`} backdrop={ROOM_RENDER}>
       {/* ── backdrop ───────────────────────────────────────────────────────
           One room render for every step but R1B-2. Sharp on entry (R1-0),
           then blurred and dimmed behind the grid and the light stage. */}

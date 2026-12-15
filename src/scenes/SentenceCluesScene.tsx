@@ -611,7 +611,10 @@ export function SentenceCluesScene() {
   }
 
   return (
-    <Stage className={`sentence-clues-scene sentence-clues-scene--${isRecord ? 'record' : phase}`}>
+    <Stage
+      className={`sentence-clues-scene sentence-clues-scene--${isRecord ? 'record' : phase}`}
+      backdrop={ROOM_RENDER}
+    >
       <div
         className={`sentence-clues-scene__render${isExplore ? ' sentence-clues-scene__render--wall' : ''}`}
         style={{ backgroundImage: `url(${ROOM_RENDER})` }}

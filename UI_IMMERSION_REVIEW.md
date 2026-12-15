@@ -818,3 +818,10 @@ Use case: photorealistic-natural. Asset type: finished photographic portrait art
 - 변경: `LandingScene.css`, `BoardScene.css`의 spotlight. 크기는 그대로 두고(랜딩 1066.7×981.8, 보드 860×790) 어둠 단계를 0→0.9로 바꿨습니다(중심 20%까지 완전히 투명, 48% 0.5, 72% 0.82, 끝 0.9). 그 위에 중심부만 아주 옅게 밝히는 층(rgba(214,218,236,0.07))을 겹쳤습니다(랜딩 560×520, 보드 450×410). 보드의 reduced-motion 버전도 같게 맞췄습니다.
 - 보존: 글·버튼·파일 패널은 빛 위(z-index 20)에 있어 그대로 읽힙니다. 보드의 커서 추적, 조사원증(등록) 화면의 빛은 바꾸지 않았습니다.
 - 확인: 1600×900에서 랜딩(문구 페이드인 후 포함)과 DEV 조사 보드를 스크린샷으로 확인. `npm run build` 통과.
+
+## 16:9가 아닌 창의 여백 채우기 (2026-12-15)
+
+- 요청: 반응형 중 가벼운 방식 — 장면 배치는 그대로, 좌우·위아래 검은 여백을 채우기.
+- 변경: `components/stage/Stage.tsx`·`Stage.css`. 창 비율이 16:9가 아니면 여백이 생기는 축에만 무대 가장자리를 부드럽게 흐립니다(좌우 72px, 위아래 40px — 하단 HUD가 바닥에서 49px이라 위아래는 좁게). 방 그림이 있는 장면은 새 `backdrop` 값으로 그 그림을 창 전체에 흐리게(blur 48, 밝기 0.4) 깔아 여백까지 방이 이어지게 했습니다: LIGHT(light.webp), SOUND 고르기(sound-domes.webp), MEMORY(room-final.webp), SENTENCE(sentence.webp), 보고서 화면 방(screen-render.png), 출력실(print-room.jpg). 나머지 장면은 가장자리 흐림만 적용됩니다.
+- 보존: 정확히 16:9(부스 아이맥 2240×1260)에서는 흐림도 배경도 그리지 않습니다. 무대 배율, 좌표, 커서 추적, 입력은 그대로입니다. 장면 배치는 다시 짜지 않았습니다.
+- 확인: 2000×760(가로로 긴 창)에서 랜딩·LIGHT·SOUND·MEMORY·SENTENCE·보드·엘리베이터·보고서, 세로로 긴 창에서 MEMORY·SENTENCE를 스크린샷으로 확인. 1600×900에서는 흐림 클래스가 붙지 않음을 확인. 가장자리 72px 안에 글·버튼이 없는지 측정. `npm run build` 통과.

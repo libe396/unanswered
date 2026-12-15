@@ -22,7 +22,7 @@ export function ReportPrintBeat({ onOpen }: { onOpen: () => void }) {
   const returnToBoard = useExperienceStore((state) => state.returnToBoard);
 
   return (
-    <Stage className="report-print">
+    <Stage className="report-print" backdrop={printRoom}>
       <div className="report-print__room" aria-hidden="true">
         <img src={printRoom} alt="" />
         <img
