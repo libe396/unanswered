@@ -1,9 +1,13 @@
-import { useEffect } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { catalogHref, VENUE_IDLE_RESET_MS } from '../../lib/venueMode';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { VENUE_IDLE_RESET_MS } from '../../lib/venueMode';
+import { useExperienceStore } from '../../store/experienceStore';
+import { roomTitle } from '../../lib/board';
+import { StageHud, STAGE_W, TopBar } from '../../components/stage';
+import { ReportPrintBeat } from './ReportPrintBeat';
+import pageGlow from '../../assets/report/report-page-glow.svg';
 import type { FinalReportPresentation } from '../../lib/finalReportPresentation';
 import type { RecordLayerDerived } from '../../types';
-import { useStageReveal } from './useStageReveal';
 import { FinalReportDetail } from './FinalReportDetail';
 import type { PersonalFinding } from '../../lib/personalFindingInterpretation';
 import { ReportQr } from './ReportQr';
@@ -21,6 +25,23 @@ interface Props {
   reportUrl: string;
   venue: boolean;
   storage?: ReportStorageAction;
+  /** R5B-3 → R5B-4: whether the printed report has been unfolded. */
+  opened: boolean;
+  onOpen: () => void;
+}
+
+const ROOM_LABEL = roomTitle('report');
+
+/** The unfolded report is drawn on the 1920 stage and scrolls: scale by width only. */
+function usePageScale() {
+  const [scale, setScale] = useState(() => (typeof window === 'undefined' ? 1 : window.innerWidth / STAGE_W));
+  useEffect(() => {
+    const measure = () => setScale(window.innerWidth / STAGE_W);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+  return scale;
 }
 
 const VENUE_GUIDE = `QR을 찍어 보고서를 받아 가세요.
@@ -53,28 +74,31 @@ function useVenueIdleReset(enabled: boolean, onRestart: () => void) {
 /**
  * Final Record Layer — the Narrative Flow's last stage.
  *
- * Presents the visit as `FinalReportDetail`, an issued document
- * rather than another cinematic beat: the same `presentation` model
- * (src/lib/finalReportPresentation.ts) that `PrintableFullReport` reads,
- * read here only for the receipt's condensed view of it. "전체 조사 기록
- * 발급하기" hands off to `onIssueFullReport` (FinalReportScene.tsx's
- * `window.print()`), which renders `PrintableFullReport` — hidden on screen,
- * shown only under `@media print`.
+ * Figma R5B-3 then R5B-4: the report first comes out of the printer
+ * (`ReportPrintBeat`), and pressing the paper unfolds it into
+ * `FinalReportDetail`, an issued document on a scrolling page. The same
+ * `presentation` model (src/lib/finalReportPresentation.ts) feeds
+ * `PrintableFullReport`; "전체 조사 기록 발급하기" hands off to
+ * `onIssueFullReport` (FinalReportScene.tsx's `window.print()`).
  */
-export function FinalRecordLayer({ record, presentation, findings, index, total, onIssueFullReport, onRestart, reportUrl, venue, storage }: Props) {
+export function FinalRecordLayer({ record, presentation, findings, onIssueFullReport, onRestart, reportUrl, venue, storage, opened, onOpen }: Props) {
   const prefersReducedMotion = useReducedMotion();
-  const revealed = useStageReveal(prefersReducedMotion ? 300 : 2400);
+  const reportId = useExperienceStore((state) => state.investigator?.reportId ?? null);
+  const returnToBoard = useExperienceStore((state) => state.returnToBoard);
+  const scale = usePageScale();
   useVenueIdleReset(venue, onRestart);
+
+  if (!opened) return <ReportPrintBeat onOpen={onOpen} />;
 
   return (
     <div className={`final-record-layer${venue ? ' final-record-layer--venue' : ''}`}>
-      <div className="final-record-layer__veil" />
-
-
-      <div className="final-record-layer__narrative">
+      <div className="final-record-layer__page" style={{ zoom: scale } as CSSProperties}>
+        <img className="final-record-layer__glow" src={pageGlow} alt="" aria-hidden="true" />
+        <TopBar room={ROOM_LABEL} onBoard={returnToBoard} />
         <motion.div
-          initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 14, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
+          className="final-record-layer__document"
+          initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
           transition={{ duration: prefersReducedMotion ? 0.15 : 1, ease: [0.22, 1, 0.36, 1] }}
         >
           <FinalReportDetail
@@ -82,42 +106,15 @@ export function FinalRecordLayer({ record, presentation, findings, index, total,
             presentation={presentation}
             findings={findings}
             onIssueFullReport={onIssueFullReport}
+            onRestart={onRestart}
             reportUrl={reportUrl}
             venue={venue}
             storage={storage}
           />
         </motion.div>
-
-        <AnimatePresence>
-          {revealed ? (
-            <motion.div
-              className="final-record-layer__actions"
-              initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 4 }}
-              transition={{ duration: prefersReducedMotion ? 0.15 : 0.7 }}
-            >
-              <span className="final-record-layer__index" aria-hidden="true">
-                {String(index).padStart(2, '0')} / {String(total).padStart(2, '0')}
-              </span>
-              <button
-                type="button"
-                className="cta cta--text final-record-layer__button"
-                onClick={onRestart}
-              >
-                처음으로 돌아가기
-              </button>
-              {/* The booth shows 전시 소개 too; `?venue=1` rides along so the
-                  way back returns to venue mode (2026-11-04, booth request). */}
-              <a
-                className="cta cta--text final-record-layer__catalog"
-                href={catalogHref(venue)}
-              >
-                전시 소개
-              </a>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
+        <div className="final-record-layer__hud">
+          <StageHud recordId={reportId} />
+        </div>
       </div>
 
       {venue ? (

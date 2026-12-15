@@ -1,0 +1,66 @@
+/* R5B-3 (1451:1027). */
+.report-print { background: #050507; overflow: hidden; overflow: clip; }
+
+.report-print__room {
+  position: absolute;
+  left: 0;
+  top: 51px;
+  width: 1920px;
+  height: 1080px;
+  background: #0a0b11;
+}
+.report-print__room img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The original report paper, kept where the poster was swapped in. */
+.report-print__original {
+  mask-size: 1920px 1080px;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 1920px 1080px;
+  -webkit-mask-repeat: no-repeat;
+}
+
+.report-print__top-fade {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 380px;
+  background: linear-gradient(to bottom, #050508, rgba(5, 5, 8, 0.85) 45%, rgba(5, 5, 8, 0));
+}
+.report-print__bottom-fade {
+  position: absolute;
+  left: 0;
+  top: 620px;
+  width: 1920px;
+  height: 460px;
+  background: linear-gradient(to bottom, rgba(5, 5, 8, 0), rgba(5, 5, 8, 0.55) 50%, rgba(5, 5, 8, 0.9));
+}
+.report-print__shade { position: absolute; left: -420px; top: -260px; width: 1500px; height: 720px; }
+
+/* The ring on the paper breathes until it is pressed. */
+.report-print__hotspot {
+  position: absolute;
+  left: 1100px;
+  top: 760px;
+  width: 64px;
+  height: 64px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  animation: report-print-breathe 2.4s ease-in-out infinite;
+}
+.report-print__hotspot img { display: block; }
+.report-print__hotspot:focus-visible { outline: 1px solid var(--accent-default); outline-offset: 6px; }
+@keyframes report-print-breathe {
+  0%, 100% { transform: scale(0.92); opacity: 0.7; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .report-print__hotspot { animation: none; } }

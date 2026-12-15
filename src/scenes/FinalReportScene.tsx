@@ -139,6 +139,8 @@ export function FinalReportScene() {
   // while the report is open, stay on a stage that still exists.
   const stageIndex = Math.min(rawStageIndex, stageKeys.length - 1);
   const [locked, setLocked] = useState(false);
+  /* R5B-3 prints the report on the stage; only R5B-4, the unfolded report, scrolls. */
+  const [reportOpened, setReportOpened] = useState(false);
 
   function handleAdvance() {
     if (locked || stageIndex >= stageKeys.length - 1) return;
@@ -209,6 +211,8 @@ export function FinalReportScene() {
             reportUrl={storedUrl ?? reportUrl}
             venue={venue}
             storage={hasReportStorage ? { onPrepare: handlePrepareStoredReport, pending: uploadPending, ready: Boolean(storedUrl), notice: transferNotice } : undefined}
+            opened={reportOpened}
+            onOpen={() => setReportOpened(true)}
           />
         );
     }
@@ -257,14 +261,14 @@ export function FinalReportScene() {
   return (
     <div
       className={`final-report-scene${
-        activeKey === 'archive' ? ' final-report-scene--scrollable scroll-quiet' : ''
+        activeKey === 'archive' && reportOpened ? ' final-report-scene--scrollable scroll-quiet' : ''
       }`}
     >
 
       <AnimatePresence mode="wait" onExitComplete={() => setLocked(false)}>
         <motion.div
           key={activeKey}
-          className={activeKey === 'archive' ? undefined : 'final-report-scene__stage'}
+          className={activeKey === 'archive' && reportOpened ? undefined : 'final-report-scene__stage'}
           initial="initial"
           animate="animate"
           exit="exit"
