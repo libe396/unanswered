@@ -1,7 +1,8 @@
 import { useChoiceReplay } from '../hooks/useChoiceReplay';
-import { buildSentenceNarrativeContext } from '../lib/sentenceNarrative';
+import { buildSentenceNarrativeContext, describeLightClue } from '../lib/sentenceNarrative';
 import { useInteractionClock } from '../hooks/useInteractionClock';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   MEMORY_ROOM_OBJECTS,
   SOUND_CLUES,
@@ -28,8 +29,18 @@ import {
   generateFragmentQuestion,
   type SentenceQuestionResult,
 } from '../lib/sentenceQuestionService';
-import { TerminalCorners } from '../components/TerminalCorners';
-import { StageActions, StageHeader } from '../components/StageHeader';
+import { BOARD_META, roomTitle } from '../lib/board';
+import {
+  Stage,
+  StageHud,
+  TopBar,
+  Question,
+  CtaButton,
+  CtaRow,
+  StageStatus,
+  enter,
+  enterTransition,
+} from '../components/stage';
 import { ZONE_INFO } from '../data/zones';
 import type { SceneBehaviorRecord } from '../types';
 import './SentenceCluesScene.css';
@@ -124,8 +135,53 @@ const ENDING_LOCK_ENABLED = false;
  */
 const RECORD_PHASES: readonly Phase[] = ['reconstruction', 'discovering', 'question', 'restoredRecord'];
 
-/** 기록 확인 / 빈칸 채우기 / 기록 완료 — the three marks in the step rail. */
-const RECORD_STEPS = ['기록 확인', '빈칸 채우기', '기록 완료'] as const;
+const META = BOARD_META.sentence;
+const ROOM_LABEL = roomTitle('sentence');
+const ROOM_RENDER = `${import.meta.env.BASE_URL}assets/rooms/sentence.webp`;
+/** R4B-4: the finished record holds for a second, then the board collects it. */
+const AUTO_BOARD_MS = 1000;
+
+/** The words in the story so far that came from the visitor's own answers —
+ *  drawn in violet (R4B-1). Object names are added per visit. */
+const CLUE_WORDS = [
+  '희미한 빛', '은은한 빛', '선명한 빛',
+  '위쪽 왼편', '위쪽 오른편', '아래쪽 왼편', '아래쪽 오른편', '위쪽', '아래쪽', '왼편', '오른편', '한가운데',
+  '손짓의 흔적',
+  '가까운 곳', '먼 곳', '적당한 거리', '희미하게', '또렷하게', '어렴풋이',
+];
+
+type StoryLine = { tag: string; text: string };
+
+/** The narrative's paragraphs as R4B-1's tagged lines: one sentence a line,
+ *  each marked with the room it came from. The bridge line is shown only when
+ *  objects were chosen, as before. */
+function buildStoryLines(paragraphs: readonly string[], hasObjects: boolean): StoryLine[] {
+  const tags = ['LIGHT', 'MEMORY', 'SOUND', '—'];
+  const lines: StoryLine[] = [];
+  paragraphs.forEach((paragraph, index) => {
+    if (index >= 3 && !hasObjects) return;
+    paragraph
+      .split(/(?<=\.)\s+/)
+      .filter(Boolean)
+      .forEach((text) => lines.push({ tag: tags[index] ?? '—', text }));
+  });
+  return lines;
+}
+
+function highlight(text: string, words: readonly string[]): ReactNode[] {
+  const sorted = [...new Set(words)].filter(Boolean).sort((a, b) => b.length - a.length);
+  if (!sorted.length) return [text];
+  const pattern = new RegExp(`(${sorted.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'g');
+  return text.split(pattern).map((part, index) =>
+    sorted.includes(part) ? (
+      <span key={index} className="sentence-clues-scene__clue">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
 
 /**
  * Hangul Compatibility Jamo — a single ㄱ-ㅎ / ㅏ-ㅣ, i.e. a syllable that was
@@ -140,8 +196,8 @@ function dropTrailingLoneJamo(value: string): string {
   return TRAILING_LONE_JAMO.test(value) ? value.slice(0, -1).trimEnd() : value;
 }
 
-const RESPONSE_MIN_HEIGHT = 112;
-const RESPONSE_MAX_HEIGHT = 224;
+const RESPONSE_MIN_HEIGHT = 45;
+const RESPONSE_MAX_HEIGHT = 135;
 
 const RESPONSE_MAX_LENGTH = 100;
 const DISCOVERING_MIN_MS = 300;
@@ -216,13 +272,17 @@ export function SentenceCluesScene() {
   const storedSentenceClues = useExperienceStore((s) => s.sentenceClues);
   const setSentenceClues = useExperienceStore((s) => s.setSentenceClues);
   const completeScene = useExperienceStore((s) => s.completeScene);
+  const returnToBoard = useExperienceStore((s) => s.returnToBoard);
+  const reportId = useExperienceStore((s) => s.investigator?.reportId ?? null);
+  const reduced = useReducedMotion();
+  const recordRef = useRef<HTMLElement>(null);
+  const completedRef = useRef(false);
   const tracking = useSceneTracking('sentenceClues', SENTENCE_TRACKING_GROUPS, {
     debugView: readSentenceTracking,
   });
 
   const [phase, setPhase] = useState<Phase>('context');
   const finishReplay = useChoiceReplay('sentenceClues', phase, phase === 'explore' || phase === 'question', '.sentence-clues-scene');
-  const [previewOpen, setPreviewOpen] = useState(false);
   const interactionNow = useInteractionClock();
   const enteredAtRef = useRef(interactionNow());
 
@@ -388,6 +448,30 @@ export function SentenceCluesScene() {
     };
   }, [phase]);
 
+  // R4B-3 has no separate "records gathered" stop: the chosen lines join the
+  // story and the blank is looked for straight away.
+  useEffect(() => {
+    if (phase === 'reconstruction') setPhase('discovering');
+  }, [phase]);
+
+  // R4B-4: the finished record holds for a second, then the board collects it.
+  useEffect(() => {
+    if (phase !== 'restoredRecord') return;
+    const timer = window.setTimeout(() => handleComplete(), AUTO_BOARD_MS);
+    return () => window.clearTimeout(timer);
+    // handleComplete reads refs and the latest state at the moment it fires.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
+  // A long story scrolls inside its own column; keep the line being written in view.
+  useEffect(() => {
+    if (phase !== 'question') return;
+    const column = recordRef.current;
+    const field = responseInputRef.current;
+    if (!column || !field) return;
+    column.scrollTop = Math.max(0, field.offsetTop - column.clientHeight / 2);
+  }, [phase]);
+
   /* ── Question: a short response, or none ────────────────────────────────── */
 
   function handleResponseChange(value: string) {
@@ -440,6 +524,8 @@ export function SentenceCluesScene() {
   /* ── Restored Record → Behavioral Trace ─────────────────────────────────── */
 
   function handleComplete() {
+    if (completedRef.current) return;
+    completedRef.current = true;
     const record = tracking.snapshot();
     const summary = summarizeSentence(record);
     const orderedIds = fragmentsRef.current;
@@ -470,372 +556,302 @@ export function SentenceCluesScene() {
     completeScene('sentenceClues');
   }
 
-  /* ── zoneIntro / context ─────────────────────────────────────────────────── */
+  /* ── Screen ─────────────────────────────────────────────────────────────────
+     Figma R4B-1 (context), R4B-2 (explore), R4B-3 (reconstruction →
+     discovering → question, one screen) and R4B-4 (restored record). The
+     phase machine above is unchanged; only where each phase draws. */
 
-
-  const collectedClues = (
-    <dl className="sentence-clues-scene__clue-strip" aria-label="수집한 단서 요약">
-            <div><dt>색</dt><dd>{lightArchive?.rules.palette.length ? <div className="sentence-clues-scene__swatches">{lightArchive.rules.palette.map((color, index) => <span key={index} style={{ backgroundColor: color }} role="img" aria-label={color} />)}</div> : '기록 없음'}</dd></div>
-            <div><dt>소리</dt><dd>{SOUND_CLUES.find(sound => sound.id === soundClues.selectedSoundId)?.label ?? '기록 없음'}</dd></div>
-            <div><dt>물건</dt><dd>{memorySketch.selectedObjects.length ? memorySketch.selectedObjects.map(id => MEMORY_ROOM_OBJECTS.find(object => object.id === id)?.label ?? id).join(' · ') : '기록 없음'}</dd></div>
-          </dl>
+  const narrative = buildSentenceNarrativeContext(lightArchive, soundClues, memorySketch);
+  const objectLabels = memorySketch.selectedObjects.map(
+    (id) => MEMORY_ROOM_OBJECTS.find((object) => object.id === id)?.label ?? id,
   );
+  const clueWords = [...CLUE_WORDS, ...objectLabels];
+  const storyLines = buildStoryLines(narrative.paragraphs, objectLabels.length > 0);
+  const lightClue = describeLightClue(lightArchive);
+  const soundClue = SOUND_CLUES.find((sound) => sound.id === soundClues.selectedSoundId)?.label ?? null;
+  const fade = enter(reduced);
+  const isExplore = phase === 'explore';
+  const isRecord = RECORD_PHASES.includes(phase);
 
+  const ordered = orderedForReading(fragments);
+  const targetId = questionResult?.fragmentId ?? null;
+  const isAsking = phase === 'question' && !!targetId;
+  const isDone = phase === 'restoredRecord';
+  const trimmedResponse = responseText.trim();
+  const hasAddition = isDone && !responseSkipped && trimmedResponse.length > 0;
+  const leftBlank = isDone && responseSkipped && !noQuestionAvailable;
+  const canSubmit = trimmedResponse.length > 0;
+
+  let question: { room: string; ask: string; note?: string };
   if (phase === 'context') {
-    const narrative = buildSentenceNarrativeContext(lightArchive, soundClues, memorySketch);
-    const selectedObjects = memorySketch.selectedObjects.map(id => MEMORY_ROOM_OBJECTS.find(object => object.id === id)?.label ?? id);
-    return (
-      <div className="sentence-clues-scene sentence-clues-scene--context">
-        <div className="sentence-clues-scene__intro">
-          <section className="sentence-clues-scene__recovered-story" aria-labelledby="recovered-story-title">
-            <h2 id="recovered-story-title">고른 단서로 이어진 앞 이야기</h2>
-            {narrative.paragraphs.filter((_, index) => index < 3 || selectedObjects.length > 0).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
-            <p className="sentence-clues-scene__story-gap">{narrative.missingSegmentText}</p>
+    question = {
+      room: META.korean,
+      ask: '고른 단서로 이어진 앞 이야기입니다.',
+      note: '보라색 단어는 앞 방에서 당신이 고른 단서입니다.',
+    };
+  } else if (isExplore) {
+    question = {
+      room: META.korean,
+      ask: '그 뒤의 이야기는 어떻게 이어질까요?',
+      note: `이어질 것 같은 카드를 ${SENTENCE_MIN_FRAGMENTS}–${SENTENCE_MAX_FRAGMENTS}장 눌러 주세요.`,
+    };
+  } else if (isDone) {
+    question = {
+      room: `기록 ${ZONE_INFO.sentenceClues.zone.replace(/^ZONE\s*/, '')} · 복원 완료`,
+      ask: '그날, 이 방에서 있었던 일.',
+    };
+  } else if (isAsking) {
+    question = {
+      room: META.korean,
+      ask: questionResult?.question ?? '',
+      note: '떠오르는 말이 없다면 빈칸으로 남겨도 괜찮습니다.',
+    };
+  } else {
+    question = { room: META.korean, ask: discoveringMessage };
+  }
+
+  return (
+    <Stage className={`sentence-clues-scene sentence-clues-scene--${isRecord ? 'record' : phase}`}>
+      <div
+        className={`sentence-clues-scene__render${isExplore ? ' sentence-clues-scene__render--wall' : ''}`}
+        style={{ backgroundImage: `url(${ROOM_RENDER})` }}
+        aria-hidden="true"
+      />
+      <div className="sentence-clues-scene__dim" aria-hidden="true" />
+      <div className="sentence-clues-scene__top-fade" aria-hidden="true" />
+      <div className="sentence-clues-scene__bottom-fade" aria-hidden="true" />
+
+      <motion.div
+        key={`${isRecord ? (isDone ? 'done' : isAsking ? 'ask' : 'find') : phase}`}
+        variants={fade}
+        initial="initial"
+        animate="animate"
+        transition={enterTransition(reduced)}
+      >
+        <Question archive={META.archive} room={question.room} question={question.ask} note={question.note} />
+      </motion.div>
+
+      {/* ── R4B-1: the story so far ──────────────────────────────────────── */}
+      {phase === 'context' ? (
+        <>
+          <section className="sentence-clues-scene__story" aria-label="고른 단서로 이어진 앞 이야기">
+            {storyLines.map((line, index) => (
+              <motion.div
+                key={index}
+                className="sentence-clues-scene__line"
+                style={{ opacity: line.tag === '—' ? 1 : 0.62 + index * 0.08 }}
+                initial={reduced ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: line.tag === '—' ? 1 : 0.62 + index * 0.08, y: 0 }}
+                transition={{ duration: reduced ? 0 : 0.6, delay: reduced ? 0 : 0.25 + index * 0.35 }}
+              >
+                <span className="sentence-clues-scene__tag">{line.tag}</span>
+                <p className="sentence-clues-scene__text">{highlight(line.text, clueWords)}</p>
+              </motion.div>
+            ))}
+            <motion.div
+              className="sentence-clues-scene__break"
+              initial={reduced ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: reduced ? 0 : 0.6, delay: reduced ? 0 : 0.25 + storyLines.length * 0.35 }}
+            >
+              <span>{narrative.missingSegmentText}</span>
+              <span className="sentence-clues-scene__block-cursor" aria-hidden="true" />
+            </motion.div>
           </section>
-          <h1>그 뒤의 이야기는 어떻게 이어질까요?</h1>
-          <p className="sentence-clues-scene__intro-guide">이어질 것 같은 문장을 {SENTENCE_MIN_FRAGMENTS}~{SENTENCE_MAX_FRAGMENTS}개 골라 주세요.</p>
-          {collectedClues}
-          <button className="cta cta--primary" onClick={() => setPhase('explore')}>문장 고르기</button>
-        </div>
-      </div>
-    );
-  }
+          <CtaRow>
+            <CtaButton onClick={() => setPhase('explore')}>뒷이야기 고르기</CtaButton>
+          </CtaRow>
+        </>
+      ) : null}
 
-  /* ── explore: the archive wall ─────────────────────────────────────────────
-     One screen: heading, the entire comparison grid, and a compact footer.
-     Smaller viewports keep the same records in a scrollable layout. */
-
-  if (phase === 'explore') {
-    return (
-      <div className={`sentence-clues-scene sentence-clues-scene--explore${previewOpen ? ' sentence-clues-scene--preview-open' : ''}`}>
-
-        {/* Keep the full archive and offer a reading guide plus an optional
-            preview of the visitor's current account. */}
-        <div className="sentence-clues-scene__explore-head">
-          <StageHeader eyebrow="문장의 흔적" title="그 뒤의 이야기는 어떻게 이어질까요?" description="이어질 이야기 3–5개를 골라 주세요." />
-          <aside className="sentence-clues-scene__collected" aria-label="앞서 고른 단서">{collectedClues}</aside>
-        </div>
-
-        <div className="sentence-clues-scene__wall scroll-quiet" aria-label="전체 문장 기록">
-          {SENTENCE_RECONSTRUCTION_FRAGMENTS.map((fragment) => {
-            const drawn = fragments.includes(fragment.id);
-            const locked = !drawn && isEndingLocked(fragment);
-            return (
-              <button
-                key={fragment.id}
-                type="button"
-                className={`sentence-clues-scene__card${drawn ? ' sentence-clues-scene__card--drawn' : ''}${
-                  locked ? ' sentence-clues-scene__card--locked' : ''
-                }`}
-                onPointerEnter={() => tracking.viewStart(SENTENCE_GROUP, fragment.id)}
-                onPointerLeave={() => tracking.viewEnd(SENTENCE_GROUP, fragment.id)}
-                onFocus={() => tracking.viewStart(SENTENCE_GROUP, fragment.id)}
-                onBlur={() => tracking.viewEnd(SENTENCE_GROUP, fragment.id)}
-                onClick={() => toggleFragment(fragment)}
-                disabled={!drawn && (isFull || locked)}
-                aria-pressed={drawn}
-                title={locked ? '다른 기록을 2개 고르면 선택할 수 있습니다.' : undefined}
-              >
-                <span className="sentence-clues-scene__card-code" aria-hidden="true">
-                  {archiveCodeOf(fragment.id)}
-                  {locked ? <span className="sentence-clues-scene__card-lock">선택 대기</span> : null}
-                </span>
-                <span className="sentence-clues-scene__card-text">{fragment.text}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <details className="sentence-clues-scene__live-story" onToggle={event => setPreviewOpen(event.currentTarget.open)}>
-          <summary>이어지는 이야기 보기 · {fragments.length}개 기록</summary>
-          {fragments.length ? <ol>{orderedForReading(fragments).map(id => <li key={id}>{textOf(id)}</li>)}</ol> : <p>고른 문장들이 여기에 이어집니다.</p>}
-        </details>
-        <div className="sentence-clues-scene__foot">
-          <div className="sentence-clues-scene__selection-numbers" aria-label="선택한 기록 번호">
-            {Array.from({ length: SENTENCE_MAX_FRAGMENTS }, (_, i) => fragments[i] ? <button key={fragments[i]} onClick={() => returnFragment(fragments[i])} aria-label={`${archiveCodeOf(fragments[i])}번 기록 선택 해제`}>{archiveCodeOf(fragments[i])}<span aria-hidden="true"> ×</span></button> : <span key={i}>—</span>)}
-          </div>
-          <StageActions
-            info={
-              <p className="metric sentence-clues-scene__count" role="status">
-                <span className="metric__value">
-                  {String(fragments.length).padStart(2, '0')} / {String(SENTENCE_MAX_FRAGMENTS).padStart(2, '0')}
-                </span>
-                <span className="metric__label">
-                  {ENDING_LOCK_ENABLED && nonEndingDrawnCount < SENTENCE_MIN_NON_ENDING_BEFORE_ENDING
-                    ? '17–20번은 다른 기록 2개를 고르면 열립니다.'
-                    : isFull
-                      ? '다른 문장을 고르려면 선택한 기록을 해제하세요.'
-                      : isValid
-                        ? '선택한 문장을 다시 누르면 해제됩니다.'
-                        : '고른 문장'}
-                </span>
-              </p>
-            }
-          >
-            <button className="cta cta--primary" onClick={handleExploreNext} disabled={!isValid}>
-              {isValid ? '다음으로' : `문장을 ${SENTENCE_MIN_FRAGMENTS}개 이상 고르면 이어집니다`}
-            </button>
-          </StageActions>
-        </div>
-      </div>
-    );
-  }
-
-  /* ── The record sheet: one page, read through three steps ─────────────────
-     Reconstruction, Discovering, Question and Restored Record all render from
-     here so the sheet on the left is literally the same element throughout —
-     only its contents and its emphasis change, and the right-hand column
-     swaps. See RECORD_PHASES. */
-
-  if (RECORD_PHASES.includes(phase)) {
-    const ordered = orderedForReading(fragments);
-    const targetId = questionResult?.fragmentId ?? null;
-    const targetFragment = targetId ? (FRAGMENT_BY_ID.get(targetId) ?? null) : null;
-    const trimmedResponse = responseText.trim();
-
-    // Asking (or about to ask) is the only state that dims the other records.
-    const isAsking = phase === 'question' && !!targetFragment;
-    // What the visitor is typing right now, not yet part of the record.
-    const draftAddition = isAsking ? responseText : '';
-    // Committed: past the Question step, with something actually written.
-    const hasAddition = phase === 'restoredRecord' && !responseSkipped && trimmedResponse.length > 0;
-    const leftBlank = phase === 'restoredRecord' && responseSkipped && !noQuestionAvailable;
-    const canSubmit = responseText.trim().length > 0;
-
-    const stepIndex = phase === 'reconstruction' ? 0 : phase === 'restoredRecord' ? 2 : 1;
-
-    const sheetState = phase === 'restoredRecord' ? (hasAddition ? '복원 완료' : '빈칸') : '복원 중';
-    const fragmentCount = `기록 ${ordered.length}개`;
-    const blankMark =
-      phase !== 'restoredRecord'
-        ? '빈칸 1개'
-        : noQuestionAvailable
-          ? '빈칸 없음'
-          : hasAddition
-            ? '복원 1개'
-            : '빈칸 1개';
-
-    return (
-      <div className="sentence-clues-scene sentence-clues-scene--record">
-
-        <div className="sentence-clues-scene__record-grid">
-          {/* ── The sheet ─────────────────────────────────────────────────── */}
-          <section
-            className={`sentence-clues-scene__sheet sentence-clues-scene__sheet--${phase}`}
-            aria-labelledby="sentence-sheet-title"
-          >
-            <TerminalCorners />
-
-            <header className="sentence-clues-scene__sheet-top">
-              {/* "ZONE 06" → "06": the sheet is RECORD 06, and the Zone is
-                  already named in the corner above it. */}
-              <span className="sentence-clues-scene__sheet-mark">
-                기록 {ZONE_INFO.sentenceClues.zone.replace(/^ZONE\s*/, '')}
-              </span>
-              <span
-                className={`sentence-clues-scene__sheet-state${
-                  phase === 'restoredRecord' ? ' sentence-clues-scene__sheet-state--done' : ''
-                }`}
-              >
-                {sheetState}
-              </span>
-            </header>
-
-            <h2 id="sentence-sheet-title" className="sentence-clues-scene__sheet-title">
-              그날, 이 방에서 있었던 일 — 복원 중인 기록
-            </h2>
-
-            <div className="sentence-clues-scene__sheet-lines scroll-quiet">
-              {ordered.map((id) => {
-                const isTarget = id === targetId;
-                const dimmed = isAsking && !isTarget;
-                return (
-                  <article
-                    key={id}
-                    className={`sentence-clues-scene__record-line${
-                      isTarget && isAsking ? ' sentence-clues-scene__record-line--focus' : ''
-                    }${dimmed ? ' sentence-clues-scene__record-line--dim' : ''}`}
-                  >
-                    <span className="sentence-clues-scene__record-no" aria-hidden="true">
-                      {archiveCodeOf(id)}
-                    </span>
-                    <div className="sentence-clues-scene__record-body">
-                      {/* The record as it was written. Never rewritten to fold
-                          an answer into it — the answer is its own block. */}
-                      <p className="sentence-clues-scene__record-text">{textOf(id)}</p>
-
-                      {/* Rendered from the moment the question is asked, empty
-                          or not, so the sheet does not resize under the first
-                          keystroke. Dashed and secondary: this is a preview,
-                          not something the record has kept yet. */}
-                      {isTarget && isAsking ? (
-                        <p className="sentence-clues-scene__addition sentence-clues-scene__addition--draft">
-                          <span className="sentence-clues-scene__addition-label">덧붙이는 중</span>
-                          <span className="sentence-clues-scene__addition-text">{draftAddition}</span>
-                        </p>
-                      ) : null}
-
-                      {isTarget && hasAddition ? (
-                        <p className="sentence-clues-scene__addition">
-                          <span className="sentence-clues-scene__addition-label">덧붙인 기록</span>
-                          <span className="sentence-clues-scene__addition-text">{responseText}</span>
-                        </p>
-                      ) : null}
-
-                      {isTarget && leftBlank ? (
-                        <p className="sentence-clues-scene__addition sentence-clues-scene__addition--blank">
-                          <span className="sentence-clues-scene__addition-label">빈칸</span>
-                        </p>
-                      ) : null}
-                    </div>
-                  </article>
-                );
-              })}
+      {/* ── R4B-2: the card wall ─────────────────────────────────────────── */}
+      {isExplore ? (
+        <>
+          <dl className="sentence-clues-scene__clues" aria-label="앞 방에서 고른 단서">
+            <div>
+              <dt>LIGHT</dt>
+              <dd>{lightClue ?? '기록 없음'}</dd>
             </div>
+            <div>
+              <dt>SOUND</dt>
+              <dd>{soundClue ?? '기록 없음'}</dd>
+            </div>
+            <div>
+              <dt>MEMORY</dt>
+              <dd>{objectLabels.length ? objectLabels.join(' · ') : '기록 없음'}</dd>
+            </div>
+          </dl>
 
-            <footer className="sentence-clues-scene__sheet-foot">
-              <span>
-                {fragmentCount} · {blankMark}
-              </span>
-            </footer>
+          <div className="sentence-clues-scene__wall" aria-label="전체 문장 기록">
+            {SENTENCE_RECONSTRUCTION_FRAGMENTS.map((fragment, index) => {
+              const order = fragments.indexOf(fragment.id);
+              const drawn = order !== -1;
+              const locked = !drawn && isEndingLocked(fragment);
+              return (
+                <button
+                  key={fragment.id}
+                  type="button"
+                  className={`sentence-clues-scene__card${drawn ? ' sentence-clues-scene__card--drawn' : ''}${
+                    locked ? ' sentence-clues-scene__card--locked' : ''
+                  }`}
+                  style={{ left: (index % 10) * 168, top: Math.floor(index / 10) * 216 }}
+                  onPointerEnter={() => tracking.viewStart(SENTENCE_GROUP, fragment.id)}
+                  onPointerLeave={() => tracking.viewEnd(SENTENCE_GROUP, fragment.id)}
+                  onFocus={() => tracking.viewStart(SENTENCE_GROUP, fragment.id)}
+                  onBlur={() => tracking.viewEnd(SENTENCE_GROUP, fragment.id)}
+                  onClick={() => toggleFragment(fragment)}
+                  disabled={!drawn && (isFull || locked)}
+                  aria-pressed={drawn}
+                  title={locked ? '다른 기록을 2개 고르면 선택할 수 있습니다.' : undefined}
+                >
+                  <span className="sentence-clues-scene__card-holder" aria-hidden="true" />
+                  <span className="sentence-clues-scene__card-head" aria-hidden="true">
+                    <span>{archiveCodeOf(fragment.id)}</span>
+                    {drawn ? <span className="sentence-clues-scene__card-order">{order + 1}</span> : null}
+                  </span>
+                  <span className="sentence-clues-scene__card-text">{fragment.text}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="sentence-clues-scene__led" aria-hidden="true" />
+
+          <StageStatus>
+            <span className="sentence-clues-scene__count" role="status">
+              {fragments.length} / {SENTENCE_MAX_FRAGMENTS}
+            </span>
+            <span className="sentence-clues-scene__count-label">고른 카드</span>
+            {fragments.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className="sentence-clues-scene__chip"
+                onClick={() => returnFragment(id)}
+                aria-label={`${archiveCodeOf(id)}번 기록 선택 해제`}
+              >
+                {archiveCodeOf(id)}
+              </button>
+            ))}
+            {fragments.length ? <span className="sentence-clues-scene__count-hint">다시 누르면 빠집니다.</span> : null}
+          </StageStatus>
+          <CtaRow>
+            <CtaButton onClick={handleExploreNext} disabled={!isValid}>
+              이어서 쓰기
+            </CtaButton>
+          </CtaRow>
+        </>
+      ) : null}
+
+      {/* ── R4B-3 / R4B-4: the story continued, written into ─────────────── */}
+      {isRecord ? (
+        <>
+          <section ref={recordRef} className="sentence-clues-scene__record" aria-label="그날, 이 방에서 있었던 일">
+            <div className="sentence-clues-scene__record-past">
+              {storyLines.map((line, index) => (
+                <div key={index} className="sentence-clues-scene__line sentence-clues-scene__line--small">
+                  <span className="sentence-clues-scene__tag">{line.tag}</span>
+                  <p className="sentence-clues-scene__text">{highlight(line.text, clueWords)}</p>
+                </div>
+              ))}
+            </div>
+            <div className="sentence-clues-scene__record-lines">
+              {ordered.map((id) => (
+                <Fragment key={id}>
+                  <div className="sentence-clues-scene__line sentence-clues-scene__line--drawn">
+                    <span className="sentence-clues-scene__tag sentence-clues-scene__tag--violet">{archiveCodeOf(id)}</span>
+                    <p className="sentence-clues-scene__text">{textOf(id)}</p>
+                  </div>
+
+                  {id === targetId && isAsking ? (
+                    <div className="sentence-clues-scene__line sentence-clues-scene__line--input">
+                      <span className="sentence-clues-scene__tag sentence-clues-scene__tag--accent">+</span>
+                      <div className="sentence-clues-scene__input">
+                        <textarea
+                          id="sentence-response"
+                          ref={responseInputRef}
+                          className="sentence-clues-scene__response"
+                          value={responseText}
+                          maxLength={RESPONSE_MAX_LENGTH}
+                          rows={1}
+                          autoFocus
+                          aria-label={`${archiveCodeOf(id)}에 덧붙이는 한 줄`}
+                          aria-describedby="sentence-response-meta"
+                          onChange={(event) => handleResponseChange(event.target.value)}
+                          onCompositionStart={() => {
+                            isComposingRef.current = true;
+                          }}
+                          onCompositionEnd={(event) => {
+                            // The syllable is finished: take the settled value, so
+                            // state and the DOM agree before anything reads either.
+                            isComposingRef.current = false;
+                            handleResponseChange(event.currentTarget.value);
+                          }}
+                        />
+                        <div className="sentence-clues-scene__underline" aria-hidden="true" />
+                        <div id="sentence-response-meta" className="sentence-clues-scene__meta">
+                          <span>{archiveCodeOf(id)}에 덧붙이는 한 줄</span>
+                          <span aria-live="polite">
+                            {responseText.length} / {RESPONSE_MAX_LENGTH}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {id === targetId && hasAddition ? (
+                    <div className="sentence-clues-scene__line sentence-clues-scene__line--added">
+                      <span className="sentence-clues-scene__tag sentence-clues-scene__tag--violet">+</span>
+                      <p className="sentence-clues-scene__text">
+                        {responseText}
+                        <span className="sentence-clues-scene__recorded">기록됨</span>
+                      </p>
+                    </div>
+                  ) : null}
+
+                  {id === targetId && leftBlank ? (
+                    <div className="sentence-clues-scene__line sentence-clues-scene__line--blank">
+                      <span className="sentence-clues-scene__tag sentence-clues-scene__tag--violet">+</span>
+                      <p className="sentence-clues-scene__text">빈칸</p>
+                    </div>
+                  ) : null}
+                </Fragment>
+              ))}
+            </div>
           </section>
 
-          {/* ── The column that changes ───────────────────────────────────── */}
-          <div className="sentence-clues-scene__panel">
-            <ol className="sentence-clues-scene__steps" aria-label="진행 단계">
-              {RECORD_STEPS.map((label, index) => (
-                <li
-                  key={label}
-                  className={`sentence-clues-scene__step${
-                    index === stepIndex ? ' sentence-clues-scene__step--on' : ''
-                  }`}
-                  aria-current={index === stepIndex ? 'step' : undefined}
-                >
-                  <span className="sentence-clues-scene__step-no" aria-hidden="true">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  {label}
-                </li>
-              ))}
-            </ol>
+          {isAsking ? (
+            <CtaRow>
+              {/* Mousedown is caught here, before either button's click, so a
+                  half-typed Hangul syllable is committed first. */}
+              <div className="sentence-clues-scene__cta-capture" onMouseDownCapture={commitComposition}>
+                <CtaButton variant="secondary" onClick={() => proceedFromQuestion(true)}>
+                  빈칸으로 남기기
+                </CtaButton>
+                <CtaButton onClick={() => proceedFromQuestion(false)} disabled={!canSubmit}>
+                  기록에 남기기
+                </CtaButton>
+              </div>
+            </CtaRow>
+          ) : null}
 
-            {phase === 'reconstruction' ? (
-              <>
-                <p className="sentence-clues-scene__panel-eyebrow">선택한 기록</p>
-                <h1 className="sentence-clues-scene__panel-title">고른 문장이 모였습니다.</h1>
-                <p className="sentence-clues-scene__panel-desc">
-                  문장 사이에 빈칸이 하나 있습니다.
-                </p>
-                <div className="sentence-clues-scene__panel-actions">
-                  <button className="cta cta--primary" onClick={() => setPhase('discovering')}>
-                    빈칸 확인하기
-                  </button>
-                </div>
-              </>
-            ) : null}
+          {isDone ? (
+            <>
+              <div className="sentence-clues-scene__auto-track" aria-hidden="true">
+                <div
+                  className="sentence-clues-scene__auto-progress"
+                  style={{ animationDuration: `${AUTO_BOARD_MS}ms` }}
+                />
+              </div>
+              <button type="button" className="sentence-clues-scene__auto-label" onClick={handleComplete}>
+                BOARD →
+              </button>
+            </>
+          ) : null}
+        </>
+      ) : null}
 
-            {phase === 'discovering' ? (
-              <>
-                <p className="sentence-clues-scene__panel-eyebrow">빈칸 살펴보기</p>
-                <p className="sentence-clues-scene__discovering-text" key={discoveringMessage} role="status">
-                  {discoveringMessage}
-                </p>
-              </>
-            ) : null}
-
-            {phase === 'question' && targetFragment ? (
-              <>
-                <p className="sentence-clues-scene__panel-eyebrow">
-                  빈칸 · {archiveCodeOf(targetFragment.id)}
-                </p>
-                <h1 className="sentence-clues-scene__panel-title">{questionResult?.question}</h1>
-
-                <div className="sentence-clues-scene__response-field">
-                  <label className="sentence-clues-scene__response-label" htmlFor="sentence-response">
-                    덧붙일 기록
-                  </label>
-                  <textarea
-                    id="sentence-response"
-                    ref={responseInputRef}
-                    className="sentence-clues-scene__response-input"
-                    value={responseText}
-                    maxLength={RESPONSE_MAX_LENGTH}
-                    placeholder="떠오르는 문장을 적어 주세요."
-                    aria-describedby="sentence-response-count sentence-response-hint"
-                    onChange={(event) => handleResponseChange(event.target.value)}
-                    onCompositionStart={() => {
-                      isComposingRef.current = true;
-                    }}
-                    onCompositionEnd={(event) => {
-                      // The syllable is finished: take the settled value, so
-                      // state and the DOM agree before anything reads either.
-                      isComposingRef.current = false;
-                      handleResponseChange(event.currentTarget.value);
-                    }}
-                  />
-                  <span
-                    id="sentence-response-count"
-                    className="sentence-clues-scene__response-count"
-                    aria-live="polite"
-                  >
-                    {responseText.length} / {RESPONSE_MAX_LENGTH}자
-                  </span>
-                </div>
-
-                <p id="sentence-response-hint" className="sentence-clues-scene__panel-hint">
-                  떠오르는 말이 없다면 빈칸으로 남겨도 괜찮습니다.
-                </p>
-
-                <div className="sentence-clues-scene__panel-actions">
-                  <button
-                    type="button"
-                    className="cta cta--secondary"
-                    onMouseDown={commitComposition}
-                    onClick={() => proceedFromQuestion(true)}
-                  >
-                    빈칸으로 남기기
-                  </button>
-                  <button
-                    className="cta cta--primary"
-                    onMouseDown={commitComposition}
-                    onClick={() => proceedFromQuestion(false)}
-                    disabled={!canSubmit}
-                  >
-                    {canSubmit ? '기록에 남기기' : '문장을 적으면 남길 수 있습니다'}
-                  </button>
-                </div>
-              </>
-            ) : null}
-
-            {phase === 'restoredRecord' ? (
-              <>
-                <p className="sentence-clues-scene__panel-eyebrow">복원된 기록</p>
-                <h1 className="sentence-clues-scene__panel-title">
-                  {hasAddition
-                    ? '기록에 문장이 더해졌습니다.'
-                    : noQuestionAvailable
-                      ? '기록이 그대로 복원되었습니다.'
-                      : '빈칸이 그대로 남았습니다.'}
-                </h1>
-                <p className="sentence-clues-scene__panel-desc">
-                  {hasAddition
-                    ? '왼쪽 표시된 문장은 당신이 덧붙인 기록입니다.'
-                    : noQuestionAvailable
-                      ? '더 채울 빈칸이 남아 있지 않았습니다.'
-                      : '비워 둔 칸도 그대로 남습니다.'}
-                </p>
-                <div className="sentence-clues-scene__panel-actions">
-                  <button className="cta cta--primary" onClick={handleComplete}>
-                    다음으로
-                  </button>
-                </div>
-              </>
-            ) : null}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return null;
+      <TopBar room={ROOM_LABEL} onBoard={returnToBoard} />
+      <StageHud recordId={reportId} />
+    </Stage>
+  );
 }

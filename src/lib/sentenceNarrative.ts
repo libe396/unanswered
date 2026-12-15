@@ -101,6 +101,15 @@ function buildSpaceParagraph(light: LightArchiveData | null): string {
   return `그 방에는 아직 ${brightnessWord} 빛이 ${originPhrase}에 남아 있었다.`;
 }
 
+/** LIGHT's answer as a short label — "왼편의 은은한 빛" — for SENTENCE's clue
+ *  strip (R4B-2). The same two words the space paragraph uses, nothing more. */
+export function describeLightClue(light: LightArchiveData | null): string | null {
+  if (!light) return null;
+  const brightness = light.rules.averageBrightness;
+  const brightnessWord = brightness < 0.35 ? '희미한' : brightness < 0.65 ? '은은한' : '선명한';
+  return `${lightOriginPhrase(light.rules.lightOrigin)}의 ${brightnessWord} 빛`;
+}
+
 /* ── Traces — MEMORY's final answer only (selectedObjects, drawingUsed) ─────
    selectedObjects is grouped into three light, purely spatial buckets so the
    paragraph reads as one observed scene instead of an inventory. The
