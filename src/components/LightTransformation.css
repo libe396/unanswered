@@ -1,8 +1,27 @@
-.light-transformation { position: relative; width: 100%; height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 76px 24px 80px; background: var(--bg-base); text-align: center; gap: 16px; }
-.light-transformation > * { flex-shrink: 0; }
-.light-transformation__eyebrow { font-size: var(--type-meta); color: var(--trace); margin: 0; }
-.light-transformation h1 { font-size: var(--type-question); line-height: 1.5; margin: 0; font-weight: var(--weight-question); }
-.light-transformation__stage { position: relative; width: min(470px, 78vw, calc(100dvh - 330px)); aspect-ratio: 1; margin: 4px 0; overflow: hidden; isolation: isolate; background: #090a10; }
+/*
+  The light stage of the LIGHT room — Figma R1B-3 (1386:265) while it
+  transforms, R1B-4 (1381:252) once it is done. Laid out on the 1920×1080
+  stage; the room render behind it belongs to LightArchiveScene.
+*/
+.light-transformation {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+
+/* `light stage (정사각 · 1000×1000 렌더 기준)` — 700×700 at x610 y168. */
+.light-transformation__stage {
+  position: absolute;
+  left: 610px;
+  top: 168px;
+  width: 700px;
+  height: 700px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #090a10;
+  box-shadow: 0 30px 120px rgba(0, 0, 0, 0.55);
+}
+
 .light-transformation__photo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .light-transformation__photo img, .light-transformation__photo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .light-transformation__photo img { object-fit: contain; filter: brightness(.5); }
@@ -13,32 +32,98 @@
 .light-transformation__direction { animation: structure-direction 1.5s both; }
 @keyframes structure-points { 0% { opacity: 0; } 15%,60% { opacity: 1; } 100% { opacity: .2; } }
 @keyframes structure-direction { 0%,25% { opacity: 0; } 45%,100% { opacity: 1; } }
-.light-transformation__tools { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; }
-.light-transformation__tools button, .light-transformation__skip { border: 0; border-bottom: 1px solid var(--line); padding: 8px 0; color: var(--text-secondary); background: transparent; cursor: pointer; font-size: var(--type-button); }
-.light-transformation button:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 4px; }
-.light-transformation--static * { animation: none !important; transition: none !important; }
-@media(max-width: 600px) { .light-transformation h1 { font-size: var(--type-body); } }
-@media(prefers-reduced-motion: reduce) { .light-transformation * { animation: none !important; transition: none !important; } }
 
-/* Booth iMac 24" (2026-11-03): the analysis step keeps its centred layout but
-   its question sits at the same height as the photo and word steps before it.
-   Those steps (shared Stage) are one 688px block centred in the band between
-   --stage-top and --stage-bottom, so this top padding lands the eyebrow on the
-   same line; the step can change without the heading moving. The photo gets
-   20px more air below the question (16px gap + --sp-24). */
-@media (min-width: 1800px) and (min-height: 1000px) {
-  .light-transformation {
-    padding-top: calc(var(--stage-top) + (100dvh - var(--stage-top) - var(--stage-bottom) - 688px) / 2);
-  }
-
-  .light-transformation__stage {
-    margin-top: var(--sp-24);
-  }
-
-  /* Same eyebrow → title spacing and title line height as StageHeader, so the
-     heading block is the same height on every light step (16px flex gap - 8). */
-  .light-transformation h1 {
-    margin-top: calc(var(--sp-8) - 16px);
-    line-height: 1.35;
-  }
+/* `edge shade` (1381:254) — the bottom 410px pulled down for the text. */
+.light-transformation__edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 670px;
+  height: 410px;
+  background: linear-gradient(to bottom, rgba(5, 5, 7, 0), rgba(5, 5, 7, 0.7));
+  pointer-events: none;
+  z-index: -1;
 }
+
+/* ── R1B-3 palette extraction (1386:270) at x120 y845 ── */
+.light-transformation__palette {
+  position: absolute;
+  left: var(--question-x);
+  top: 845px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  z-index: 30;
+}
+
+.light-transformation__caption {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 32px;
+  line-height: var(--lh-sans);
+  letter-spacing: -0.64px;
+  color: var(--fg-primary);
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+}
+
+.light-transformation__caption--small {
+  font-size: 22px;
+  letter-spacing: -0.44px;
+}
+
+.light-transformation__swatches { display: flex; gap: 12px; }
+
+.light-transformation__swatch {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 56px;
+}
+
+.light-transformation__chip {
+  display: block;
+  box-sizing: border-box;
+  width: 56px;
+  height: 56px;
+  border: 1px dashed var(--border-strong);
+  transition: background 400ms ease, border-color 400ms ease;
+}
+
+.light-transformation__swatch.is-extracted .light-transformation__chip {
+  border: 1px solid var(--border-subtle);
+}
+
+.light-transformation__hex {
+  font-family: var(--font-geist-mono);
+  font-size: 10px;
+  line-height: var(--lh-mono);
+  letter-spacing: 0.6px;
+  color: var(--fg-tertiary);
+  white-space: nowrap;
+}
+
+/* ── R1B-4 result (1381:255) at x120 y880 ── */
+.light-transformation__result-text {
+  position: absolute;
+  left: var(--question-x);
+  top: 880px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 30;
+}
+
+.light-transformation__meta {
+  margin: 0;
+  font-family: var(--font-geist-mono);
+  font-size: 12px;
+  line-height: var(--lh-mono);
+  letter-spacing: 0.72px;
+  color: var(--fg-secondary);
+  white-space: nowrap;
+}
+
+.light-transformation--static * { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .light-transformation * { animation: none !important; transition: none !important; } }

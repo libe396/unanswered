@@ -3,6 +3,8 @@ import { useCallback, useState, type ComponentType } from 'react';
 import { useExperienceStore } from '../store/experienceStore';
 import { useCrossSceneDebug } from '../hooks/useCrossSceneDebug';
 import { LandingScene } from '../scenes/LandingScene';
+import { BoardScene } from '../scenes/BoardScene';
+import { ElevatorArrivalScene } from '../scenes/ElevatorArrivalScene';
 import { IntroScene } from '../scenes/IntroScene';
 import { IntroFilmScene } from '../scenes/IntroFilmScene';
 import { InvestigationStartScene } from '../scenes/InvestigationStartScene';
@@ -35,6 +37,8 @@ const SCENE_COMPONENTS: Record<SceneId, ComponentType> = {
   landing: LandingScene,
   intro: IntroScene,
   introFilm: IntroFilmScene,
+  elevatorArrival: ElevatorArrivalScene,
+  board: BoardScene,
   investigationStart: InvestigationStartScene,
   registration: RegistrationScene,
   lightArchive: LightArchiveScene,
@@ -83,7 +87,51 @@ const cutVariants: Variants = {
  * changed at 1312ms and IntroScene mounted at 2228ms, with a blurred gap in
  * between where the cut was supposed to be.
  */
-const MATCH_CUT_SCENES: ReadonlySet<SceneId> = new Set<SceneId>(['landing', 'intro']);
+const MATCH_CUT_SCENES: ReadonlySet<SceneId> = new Set<SceneId>([
+  /*
+    Since the Figma rebuild, Landing no longer hands over to the elevator's
+    line of light; it hands over to M0-R, which is the same board with a
+    modal on top. A crossfade there would dissolve the board into itself, so
+    the two cut. ('intro' used to be listed for the old Landing→Elevator
+    match cut — that pair no longer meets.)
+  */
+  'landing',
+  'registration',
+]);
+
+/**
+ * Scenes that arrive through black: a plain fade out, then a plain fade in,
+ * 500ms each way, no blur and no scale — §3 of the rebuild spec's "블랙
+ * 크로스페이드". The elevator opens out of the dark, the film closes into
+ * it, and the board is found on the far side of it.
+ */
+const THROUGH_BLACK_SCENES: ReadonlySet<SceneId> = new Set<SceneId>([
+  'intro',
+  'introFilm',
+  'board',
+  'lightArchive',
+]);
+
+const throughBlackVariants: Variants = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+};
+
+/**
+ * Scenes rebuilt against the Figma Main section.
+ *
+ * Each one carries its own top bar, HUD and status line at fixed seats on a
+ * 1920×1080 stage, so the pre-rebuild overlays — ZoneLabel, BackButton, the
+ * ArchiveHUD and the hesitation nudge — must not be drawn over them as well.
+ * A Scene leaves this set only by being rebuilt into it.
+ */
+const REBUILT_SCENES: ReadonlySet<SceneId> = new Set<SceneId>([
+  'landing',
+  'registration',
+  'introFilm',
+  'board',
+]);
 
 export function SceneController() {
   const currentScene = useExperienceStore((s) => s.currentScene);
@@ -96,6 +144,7 @@ export function SceneController() {
   useCrossSceneDebug();
   const ActiveScene = SCENE_COMPONENTS[currentScene];
   const isMatchCut = MATCH_CUT_SCENES.has(currentScene);
+  const isThroughBlack = THROUGH_BLACK_SCENES.has(currentScene);
 
   /*
     The Scene that is actually on screen. `currentScene` changes as soon as a
@@ -107,12 +156,24 @@ export function SceneController() {
   */
   const [displayedScene, setDisplayedScene] = useState<SceneId>(currentScene);
 
-  const variants = isMatchCut ? cutVariants : prefersReducedMotion ? reducedVariants : motionVariants;
+  /* Either end of a transition counts: the overlays must already be gone as a
+     rebuilt Scene arrives, and must not reappear over the one leaving. */
+  const isRebuilt = REBUILT_SCENES.has(displayedScene) || REBUILT_SCENES.has(currentScene);
+
+  const variants = isMatchCut
+    ? cutVariants
+    : prefersReducedMotion
+      ? reducedVariants
+      : isThroughBlack
+        ? throughBlackVariants
+        : motionVariants;
   const transition = isMatchCut
     ? { duration: 0 }
     : prefersReducedMotion
       ? { duration: 0.15 }
-      : { duration: 0.9, ease: [0.22, 1, 0.36, 1] as const };
+      : isThroughBlack
+        ? { duration: 0.5, ease: 'easeInOut' as const }
+        : { duration: 0.9, ease: [0.22, 1, 0.36, 1] as const };
 
   return (
     <>
@@ -134,11 +195,13 @@ export function SceneController() {
         </motion.div>}
       </AnimatePresence>
       <ZoneExperienceHost key={visitId} currentScene={currentScene} components={SCENE_COMPONENTS} onReady={handleReady} />
-      {interactionReady && <ZoneLabel />}
-      {interactionReady && <BackButton />}
+      {interactionReady && !isRebuilt && <ZoneLabel />}
+      {interactionReady && !isRebuilt && <BackButton />}
       {/* Decides for itself which Zones it belongs on — see ArchiveHUD. */}
-      {interactionReady && <ArchiveHUD scene={isZone ? currentScene : displayedScene} />}
-      {interactionReady && <HesitationNudge key={`${visitId}-${currentScene}`} scene={currentScene} />}
+      {interactionReady && !isRebuilt && <ArchiveHUD scene={isZone ? currentScene : displayedScene} />}
+      {interactionReady && !isRebuilt && (
+        <HesitationNudge key={`${visitId}-${currentScene}`} scene={currentScene} />
+      )}
       {/* Above every Scene and below nothing. Static, decorative, never
           interactive — see .grain-overlay in styles/global.css. */}
       <div className="grain-overlay" aria-hidden="true" />

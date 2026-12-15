@@ -9,14 +9,86 @@
   and the fade-out are the same colour the next Scene opens on.
 */
 
+/* The scene is now a 1920×1080 stage (see components/stage/Stage.tsx), so the
+   fixed full-viewport box moved out to the stage itself; what is left here is
+   the car the film plays inside. */
 .intro-film-scene {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  background: var(--bg-base);
-  overflow: hidden;
+  background: var(--bg-canvas);
   cursor: none;
+}
+
+.intro-film-scene__car {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg-canvas);
+}
+
+/* ── The film's frame: edge shades and the floor counter (Figma E1) ───────
+   The doors Figma draws over the film were a 68% dim across the whole
+   picture; they are gone. These two gradients shade only the strips the
+   floor counter and the HUD sit on, and fade to nothing well before the
+   middle of the frame. */
+.intro-film-scene__shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.intro-film-scene__shade--top {
+  top: 0;
+  height: 260px;
+  background: linear-gradient(to bottom, rgba(5, 5, 7, 0.55), rgba(5, 5, 7, 0));
+}
+
+.intro-film-scene__shade--bottom {
+  bottom: 0;
+  height: 200px;
+  background: linear-gradient(to top, rgba(5, 5, 7, 0.6), rgba(5, 5, 7, 0));
+}
+
+.intro-film-scene__floor {
+  position: absolute;
+  left: 890px;
+  top: 88px;
+  width: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  z-index: 3;
+}
+
+.intro-film-scene__floor-no {
+  margin: 0;
+  font-family: var(--font-geist-mono);
+  font-size: 28px;
+  line-height: var(--lh-mono);
+  letter-spacing: 1.68px;
+  color: var(--fg-primary);
+}
+
+.intro-film-scene__floor-bars {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.intro-film-scene__floor-bar {
+  width: 20px;
+  height: 3px;
+  background: var(--border-default);
+  transition: width 400ms ease, background 400ms ease;
+}
+
+.intro-film-scene__floor-bar.is-passed {
+  background: var(--accent-default);
+}
+
+.intro-film-scene__floor-bar.is-current {
+  width: 36px;
 }
 
 .intro-film-scene__video {
@@ -40,6 +112,7 @@
 .intro-film-scene__curtain {
   position: absolute;
   inset: 0;
+  /* Over the film and its shades — the whole picture closes to black. */
   z-index: 4;
   background: var(--bg-base);
   opacity: 0;

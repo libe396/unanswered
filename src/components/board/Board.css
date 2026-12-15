@@ -1,0 +1,442 @@
+/*
+  The investigation board (Figma 1336:162). All geometry is in the board's own
+  2080×1240 plane; the three zooms are translate-then-scale of that one plane,
+  which is what lets the entry sequence pull back from M0 to the hub in one
+  continuous move.
+*/
+.board {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2080px;
+  height: 1240px;
+  background: var(--bg-elevated);
+  transform: translate(
+      calc(var(--board-x) + var(--board-px, 0px)),
+      calc(var(--board-y) + var(--board-py, 0px))
+    )
+    scale(var(--board-scale));
+  transform-origin: 0 0;
+  /* Moved every frame on the hub; keep it on its own layer. */
+  will-change: transform;
+}
+
+/* A light grain lifted onto the board face at 8% — Figma uses screen blend,
+   which is why the source image is light rather than dark. */
+.board__texture {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  mix-blend-mode: screen;
+  opacity: 0.08;
+  pointer-events: none;
+}
+
+/*
+  Bare board (M0, M0-R, E2 before it pulls back): only the subject and the
+  cards. Everything that makes the board readable fades in together.
+*/
+.board__connections,
+.board__subject-tag,
+.board__subject-name,
+.board__card-label,
+.board__card-sub,
+.board__pin {
+  transition: opacity 700ms ease;
+}
+
+.board.is-bare .board__connections,
+.board.is-bare .board__subject-tag,
+.board.is-bare .board__subject-name,
+.board.is-bare .board__card-label,
+.board.is-bare .board__card-sub,
+.board.is-bare .board__pin {
+  opacity: 0;
+}
+
+/* ── the lines between the subject and each room ─────────────────────────── */
+.board__connections {
+  position: absolute;
+  inset: 0;
+  width: 2080px;
+  height: 1240px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.board__line {
+  stroke-width: 1.5;
+  fill: none;
+}
+
+.board__line--recorded {
+  stroke: var(--accent-default);
+}
+
+/* The room that can be entered: the same violet, but the line is still being
+   drawn rather than finished. */
+.board__line--next {
+  stroke: var(--accent-default);
+  stroke-dasharray: 6 6;
+  opacity: 0.8;
+}
+
+.board__line--locked {
+  stroke: var(--fg-tertiary);
+  stroke-dasharray: 4 8;
+  opacity: 0.35;
+}
+
+/*
+  A2 of the collection beat: the line is drawn from the subject out to the
+  room that has just been recorded. 1200 is longer than the longest line on
+  the board (the one to SENTENCE, ~685), so one dash covers it whole.
+*/
+.board__line.is-drawing {
+  stroke: var(--accent-default);
+  stroke-dasharray: 1200;
+  stroke-dashoffset: 1200;
+  opacity: 1;
+  animation: board-line-draw 800ms cubic-bezier(0.22, 1, 0.36, 1) 600ms forwards;
+}
+
+.board__line.is-drawing.is-still {
+  animation: none;
+  stroke-dashoffset: 0;
+}
+
+@keyframes board-line-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ── the subject at the centre ───────────────────────────────────────────── */
+.board__subject {
+  position: absolute;
+}
+
+.board__subject img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.board__subject-tag,
+.board__subject-name {
+  position: absolute;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.board__subject-tag {
+  font-family: var(--font-geist-mono);
+  font-size: 12px;
+  line-height: var(--lh-mono);
+  letter-spacing: 0.72px;
+  text-transform: uppercase;
+  color: var(--accent-default);
+}
+
+.board__subject-name {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: var(--lh-sans);
+  letter-spacing: -0.26px;
+  color: var(--fg-tertiary);
+}
+
+/* ── pins ────────────────────────────────────────────────────────────────── */
+.board__pin {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent-default);
+}
+
+.board__pin.is-locked {
+  background: var(--fg-tertiary);
+}
+
+.board__pin--centre {
+  width: 12px;
+  height: 12px;
+}
+
+/* ── room cards ──────────────────────────────────────────────────────────── */
+.board__card-box {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.board__card {
+  position: relative;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: none;
+  cursor: pointer;
+  transition:
+    filter 400ms ease,
+    box-shadow 400ms ease;
+}
+
+.board__card--static {
+  cursor: default;
+}
+
+.board__render {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  display: block;
+}
+
+.board__fade {
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  height: 70px;
+  background: linear-gradient(to bottom, rgba(5, 5, 8, 0), rgba(5, 5, 8, 0.75));
+  pointer-events: none;
+}
+
+.board__scrim {
+  position: absolute;
+  inset: -1px;
+  background: var(--overlay-scrim);
+  pointer-events: none;
+}
+
+.board__lock {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 25px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.board__lock-hint {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 7px);
+  transform: translateX(-50%);
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 13px;
+  line-height: var(--lh-sans);
+  letter-spacing: -0.26px;
+  color: var(--fg-secondary);
+  white-space: nowrap;
+}
+
+.board__state {
+  position: absolute;
+  left: 13px;
+  bottom: 13px;
+  margin: 0;
+  font-family: var(--font-geist-mono);
+  font-size: 11px;
+  line-height: var(--lh-mono);
+  letter-spacing: 0.66px;
+  color: var(--accent-default);
+  white-space: nowrap;
+}
+
+.board__state.is-locked {
+  color: var(--fg-tertiary);
+}
+
+/* The one room that can be entered: a violet edge that breathes, so the eye
+   finds it without anything having to say "next". */
+.board__card-box.is-next .board__card {
+  border: 1.5px solid var(--accent-default);
+  box-shadow: 0 0 48px 0 rgba(var(--accent-rgb), 0.35);
+  animation: board-breathe 2.4s ease-in-out infinite;
+}
+
+.board__card-box.is-locked .board__card {
+  border-color: var(--border-default);
+}
+
+/* A recorded room dims a little under the cursor and shows what was chosen. */
+.board__card-box.is-recorded.is-hovered .board__card {
+  filter: brightness(0.8);
+}
+
+@keyframes board-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 48px 0 rgba(var(--accent-rgb), 0.35);
+  }
+  50% {
+    box-shadow: 0 0 64px 0 rgba(var(--accent-rgb), 0.55);
+  }
+}
+
+/* A1 → A3: the card sits dark until its line arrives, then comes up. */
+.board__card-box.is-collecting .board__card {
+  animation: board-collect 800ms cubic-bezier(0.22, 1, 0.36, 1) 600ms both;
+}
+
+@keyframes board-collect {
+  from {
+    filter: brightness(0.35);
+  }
+  to {
+    filter: brightness(1);
+  }
+}
+
+/* ── labels under each card ──────────────────────────────────────────────── */
+.board__card-label,
+.board__card-sub {
+  position: absolute;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.board__card-label {
+  font-family: var(--font-geist-mono);
+  font-size: 12px;
+  line-height: var(--lh-mono);
+  letter-spacing: 0.72px;
+  color: var(--fg-primary);
+}
+
+.board__card-label.is-locked {
+  color: var(--fg-tertiary);
+}
+
+.board__card-sub {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: var(--lh-sans);
+  letter-spacing: -0.26px;
+  color: var(--accent-default);
+}
+
+.board__card-sub.is-next {
+  color: var(--fg-primary);
+}
+
+.board__card-sub.is-locked {
+  color: var(--fg-tertiary);
+}
+
+/* A3's `new record caption` (1399:391), the one line that says what this
+   visit left in the room — and what it left behind. */
+.board__card-caption {
+  position: absolute;
+  margin: 0;
+  max-width: 420px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: var(--lh-sans);
+  letter-spacing: -0.24px;
+  color: var(--fg-tertiary);
+  animation: board-caption-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes board-caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* ── hover tooltip (1336:250) ────────────────────────────────────────────── */
+.board__tooltip {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 260px;
+  padding: 14px 16px;
+  border: 1px solid var(--accent-border);
+  background: var(--bg-raised);
+  box-shadow: 0 12px 32px 0 rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.board__tooltip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.board__tooltip-head p {
+  margin: 0;
+  font-family: var(--font-geist-mono);
+  font-size: 11px;
+  line-height: var(--lh-mono);
+  letter-spacing: 0.66px;
+  color: var(--accent-default);
+  white-space: nowrap;
+}
+
+.board__tooltip-body p {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: var(--lh-sans);
+  letter-spacing: -0.24px;
+  color: var(--fg-secondary);
+}
+
+.board__locator {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.board__locator-bar {
+  width: 16px;
+  height: 4px;
+  background: var(--border-default);
+}
+
+.board__locator-bar.is-done {
+  background: var(--accent-default);
+}
+
+.board__locator-bar.is-current {
+  width: 28px;
+  background: var(--accent-default);
+}
+
+.board__locator-count {
+  margin: 0 0 0 4px;
+  font-family: var(--font-geist-mono);
+  font-size: 10px;
+  line-height: var(--lh-mono);
+  letter-spacing: 0.6px;
+  color: var(--fg-tertiary);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board__card-box.is-next .board__card,
+  .board__card-box.is-collecting .board__card {
+    animation: none;
+  }
+  .board__line.is-drawing {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .board__card-caption {
+    animation-duration: 200ms;
+  }
+}

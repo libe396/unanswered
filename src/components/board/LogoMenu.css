@@ -1,0 +1,129 @@
+/* M3-M, Figma 1373:254 — x120, 340 wide, sitting just above the HUD logo. */
+.logo-menu {
+  position: absolute;
+  left: 120px;
+  top: 721px;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 8px 0;
+  border: 1px solid var(--border-default);
+  background: var(--bg-raised);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 16px 48px 0 rgba(0, 0, 0, 0.5);
+  z-index: 60;
+  animation: logo-menu-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes logo-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.logo-menu > div {
+  width: 100%;
+}
+
+.logo-menu__head {
+  padding: 14px 20px;
+  width: 100%;
+}
+
+.logo-menu__head p {
+  margin: 0;
+  font-family: var(--font-geist-mono);
+  font-size: 11px;
+  line-height: var(--lh-mono);
+  letter-spacing: 0.66px;
+  color: var(--fg-tertiary);
+  white-space: nowrap;
+}
+
+.logo-menu__divider {
+  display: block;
+  width: 100%;
+  height: 1px;
+  background: var(--border-default);
+}
+
+.logo-menu__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 14px 20px;
+  margin: 0;
+  border: 0;
+  background: none;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--duration-fast, 0.2s) ease;
+}
+
+.logo-menu__item:hover,
+.logo-menu__item:focus-visible {
+  background: var(--white-a-6);
+}
+
+.logo-menu__label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.logo-menu__ko {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: var(--lh-sans);
+  letter-spacing: -0.3px;
+  color: var(--fg-primary);
+}
+
+.logo-menu__en {
+  font-family: var(--font-geist-mono);
+  font-size: 11px;
+  line-height: var(--lh-mono);
+  letter-spacing: 0.66px;
+  color: var(--fg-tertiary);
+}
+
+/* RESET is quieter than the three ways out — it throws the visit away. */
+.logo-menu__item.is-quiet .logo-menu__ko {
+  font-size: 13px;
+  letter-spacing: -0.26px;
+  color: var(--fg-tertiary);
+}
+
+.logo-menu__footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 20px 8px;
+}
+
+.logo-menu__footer p {
+  margin: 0;
+  font-family: var(--font-geist-mono);
+  font-size: 10px;
+  line-height: var(--lh-mono);
+  letter-spacing: 0.6px;
+  color: var(--fg-tertiary);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-menu {
+    animation-duration: 200ms;
+  }
+  @keyframes logo-menu-in {
+    from {
+      opacity: 0;
+      transform: none;
+    }
+  }
+}

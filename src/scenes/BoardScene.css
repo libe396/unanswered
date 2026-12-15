@@ -1,0 +1,52 @@
+/* M3-C (Figma 1336:161). The board sits in a clipped field so its ±80px of
+   parallax slack never shows at the stage edge. */
+.board-scene__field {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/*
+  The spotlight follows the cursor (1336:195). Figma draws it as a radial
+  gradient 1066.7 × 981.8 with four stops; it darkens everything the visitor
+  is not looking at rather than lighting what they are.
+*/
+.board-scene__spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    1066.7px 981.8px at var(--spot-x, 921.6px) var(--spot-y, 540px),
+    rgba(5, 5, 8, 0) 0%,
+    rgba(5, 5, 8, 0.03) 35%,
+    rgba(5, 5, 8, 0.35) 70%,
+    rgba(5, 5, 8, 0.7) 100%
+  );
+}
+
+.board-scene__case {
+  position: absolute;
+  left: 120px;
+  top: 88px;
+  margin: 0;
+  font-family: var(--font-geist-mono);
+  font-size: 12px;
+  line-height: var(--lh-mono);
+  letter-spacing: 0.72px;
+  text-transform: uppercase;
+  color: var(--fg-secondary);
+  white-space: nowrap;
+  z-index: 20;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-scene__spotlight {
+    background: radial-gradient(
+      1066.7px 981.8px at 921.6px 540px,
+      rgba(5, 5, 8, 0) 0%,
+      rgba(5, 5, 8, 0.03) 35%,
+      rgba(5, 5, 8, 0.35) 70%,
+      rgba(5, 5, 8, 0.7) 100%
+    );
+  }
+}
