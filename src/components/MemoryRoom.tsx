@@ -30,9 +30,14 @@ export function MemoryRoom({
   useLayoutEffect(() => {
     const svg = artRef.current;
     if (!svg) return;
+    // Labels are drawn at a fixed CSS-pixel size whatever size the room is
+    // drawn at. Measured from the SVG's own layout box (preserveAspectRatio
+    // meet), not getScreenCTM: the CTM also carries the stage's scale-to-fit
+    // and any scene transition in progress, and a ResizeObserver never hears
+    // when those change — so a label measured mid-transition stayed oversized.
     const measure = () => {
-      const matrix = svg.getScreenCTM();
-      if (matrix) setLabelScale(1 / Math.max(0.01, Math.hypot(matrix.a, matrix.b)));
+      const fit = Math.min(svg.clientWidth / ROOM_WIDTH, svg.clientHeight / ROOM_HEIGHT);
+      if (fit > 0) setLabelScale(1 / fit);
     };
     const observer = new ResizeObserver(measure);
     observer.observe(svg); measure();

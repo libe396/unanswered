@@ -790,3 +790,10 @@ Use case: photorealistic-natural. Asset type: finished photographic portrait art
 - 원인: LIGHT(`lightArchive`)는 0b9428c에서 Figma 무대로 다시 만들었지만 SceneController의 REBUILT_SCENES에 빠져 있어, 예전 `BACK 이전으로` · `ZONE 03 빛의 흔적` · 하단 `UNANSWERED ARCHIVE … 기록 중` 바(와 머뭇거림 안내)가 새 무대 둘레에 함께 떴다.
 - 수정: REBUILT_SCENES에 `lightArchive` 한 줄만 추가. 방 화면·선택·기록 로직은 손대지 않았다.
 - 확인(1920×1080, DEV `Light Archive`): 사진 고르기 → 단어(고요함) → 빛으로 번지게 하기 → 결과 바로 보기 → 결과 → 이 빛으로 남기기 → 보드. 모든 단계에서 예전 머리글·하단 바 없음. 빌드 통과.
+
+## 2026-12-15 MEMORY 물건 이름표가 커지던 문제
+
+- 증상(사용자 캡처): 물건에 마우스를 올리면 뜨는 이름(예: `의자`)이 번호 표시(01·02)보다 두 배쯤 크게 떴다.
+- 원인: 이름표 크기를 SVG의 화면 변환값(getScreenCTM)으로 맞췄는데, 이 값에는 무대의 화면 맞춤 배율과 씬 전환 중 배율까지 들어가고 ResizeObserver는 그 변화를 알지 못한다. 그래서 방이 전환 중에 측정되면 큰 값이 그대로 남았다.
+- 수정(MemoryRoom.tsx 한 곳): SVG 자신의 레이아웃 크기(clientWidth/Height, meet 맞춤)로 배율을 잰다. 무대·전환 배율과 상관없이 이름표는 무대 기준 112×36, 글자 15px.
+- 확인: 1440×900(무대 0.75배)에서 의자에 마우스를 올려 이름표가 화면 84×27(무대 112×36)로 뜨는 것을 측정. 보고서 속 방(같은 컴포넌트)은 레이아웃 크기 기준이라 예전과 같은 크기로 그려진다. 빌드 통과.
