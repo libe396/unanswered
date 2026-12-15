@@ -16,6 +16,11 @@
   filter: blur(14px);
 }
 
+/* The wall render is drawn larger than the stage (as in Figma, where the
+   frame clips it). Clip here too, or on a window taller than 16:9 it spills,
+   blurred, into the letterbox above and below the stage. */
+.sentence-clues-scene { overflow: hidden; overflow: clip; }
+
 /* R4B-2: the wall seen up close, behind the cards. */
 .sentence-clues-scene__render--wall {
   left: -777px;
@@ -191,7 +196,9 @@
   filter: none;
   background: rgba(138, 107, 255, 0.16);
   border-color: var(--accent-default);
-  box-shadow: 0 0 70px 14px rgba(138, 107, 255, 0.26), 0 0 180px 40px rgba(138, 107, 255, 0.12);
+  /* A tight halo, the same as the report's sentence cards. The wide 70/180px
+     spreads ran into the neighbouring cards and muddied the wall. */
+  box-shadow: 0 0 18px rgba(138, 107, 255, 0.4);
 }
 
 .sentence-clues-scene__card:disabled:not(.sentence-clues-scene__card--drawn) {
