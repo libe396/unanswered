@@ -41,3 +41,8 @@
 
 .final-report-scene__transfer-notice { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 48px); margin: 0; padding: 10px 16px; background: #25222d; color: var(--text-secondary); border: 1px solid var(--line); font-size: 14px; z-index: 5; }
 @media print { .final-report-scene__transfer-notice { display: none; } }
+
+/* A rebuilt stage (components/stage) is drawn into a fixed viewport; the
+   transition wrapper's transform makes it that viewport's containing block,
+   so the wrapper has to cover the screen. */
+.final-report-scene__stage { position: absolute; inset: 0; }

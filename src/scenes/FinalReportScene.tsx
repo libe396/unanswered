@@ -260,6 +260,7 @@ export function FinalReportScene() {
       <AnimatePresence mode="wait" onExitComplete={() => setLocked(false)}>
         <motion.div
           key={activeKey}
+          className={activeKey === 'reveal' ? 'final-report-scene__stage' : undefined}
           initial="initial"
           animate="animate"
           exit="exit"

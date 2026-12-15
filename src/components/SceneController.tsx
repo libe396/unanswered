@@ -134,6 +134,7 @@ const REBUILT_SCENES: ReadonlySet<SceneId> = new Set<SceneId>([
   'soundClues',
   'memorySketch',
   'sentenceClues',
+  'finalReport',
 ]);
 
 export function SceneController() {

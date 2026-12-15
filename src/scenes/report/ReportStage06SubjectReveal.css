@@ -1,322 +1,370 @@
-/* Quieter than the other stages by intent — the reveal should not be
-   announced. Colour rather than opacity, and the shared 10px is kept so the
-   mono still resolves. */
-.report-stage-06__eyebrow,
-.report-stage-06__eyebrow .report-stage__eyebrow-code {
-  color: var(--text-tertiary);
+/*
+  REPORT reveal — Figma R5B-1 (1451:1025, the four records gather on the
+  screen; consent follows on the same screen) and R5B-2 (1451:1026, the
+  figure filled with the visitor's traces). Every number is on the
+  1920×1080 stage.
+*/
+
+.report-reveal { background: #050509; overflow: hidden; }
+
+/* ── R5B-1: the room and its screen ─────────────────────────────────── */
+.report-reveal__room { position: absolute; inset: 0; }
+
+.report-reveal__render {
+  position: absolute;
+  left: 0;
+  top: 130px;
+  width: 2214px;
+  height: 1196px;
+  object-fit: cover;
 }
 
-.report-stage-06__frame {
-  position: relative;
+.report-reveal__room-top-fade {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 350px;
+  background: linear-gradient(to bottom, #050508, rgba(5, 5, 8, 0.85) 45%, rgba(5, 5, 8, 0));
+}
+
+.report-reveal__room-bottom-fade {
+  position: absolute;
+  left: 0;
+  top: 700px;
+  width: 1920px;
+  height: 380px;
+  background: linear-gradient(to bottom, rgba(5, 5, 8, 0), rgba(5, 5, 8, 0.55) 50%, rgba(5, 5, 8, 0.9));
+}
+
+.report-reveal__screen {
+  position: absolute;
+  left: 438.74px;
+  top: 345px;
+  width: 1077.995px;
+  height: 422.786px;
+  overflow: hidden;
+  background: rgba(5, 5, 13, 0.94);
+}
+
+.report-reveal__screen-glow {
+  position: absolute;
+  left: 309.9px;
+  top: -66.41px;
+  width: 774.74px;
+  height: 553.385px;
+}
+
+.report-reveal__records {
+  position: absolute;
+  left: 54.23px;
+  top: 90.76px;
+  display: flex;
+  gap: 22.135px;
+}
+
+.report-reveal__record {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: clamp(240px, 38vh, 400px);
-  width: min(760px, 88vw);
+  gap: 13.281px;
 }
 
-.report-stage-06__line {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  margin: 0;
-  width: max-content;
-  max-width: min(680px, 88vw);
-  font-size: clamp(var(--type-body), 2.35vw, 1.5625rem);
-  line-height: 1.82;
-  color: rgba(var(--text-primary-rgb), 0.92);
-  text-align: center;
-  white-space: pre-line;
-}
-
-.report-stage-06__line--reveal {
-  font-size: clamp(1.875rem, 4.8vw, 3.375rem);
-  line-height: 1.28;
-  color: var(--color-text);
-}
-
-.report-stage-06__line--detail {
-  font-size: clamp(var(--type-body), 2vw, 1.375rem);
-  line-height: 1.9;
-  color: rgba(var(--text-primary-rgb), 0.84);
-}
-
-.report-stage-06__line--reframe {
-  font-size: clamp(var(--type-body), 2.4vw, 1.625rem);
-  line-height: 1.78;
-  color: var(--color-text);
-}
-
-.report-stage-06__line--closure {
-  font-size: clamp(1.4375rem, 3.4vw, 2.25rem);
-  line-height: 1.6;
-  color: var(--color-text);
-}
-
-.report-stage-06__line--final {
-  font-size: clamp(1.5625rem, 3.6vw, 2.5rem);
-  line-height: 1.58;
-  color: var(--color-accent);
-}
-
-.report-stage-06__blank {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 1px;
-  height: 1px;
-}
-
-@media (max-width: 640px) {
-  .report-stage-06__frame {
-    min-height: 380px;
-  }
-
-  .report-stage-06__line {
-    font-size: var(--type-body);
-    max-width: 88vw;
-  }
-
-  .report-stage-06__line--reveal {
-    font-size: var(--type-title);
-  }
-
-  .report-stage-06__line--closure {
-    font-size: 1.5625rem;
-  }
-
-  .report-stage-06__line--final {
-    font-size: 1.625rem;
-  }
-}
-
-.identity-reveal { width: min(760px, 88vw); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
-.identity-reveal__setup { margin: 0; font-size: var(--type-title); line-height: 1.6; font-weight: 400; white-space: pre-line; }
-.identity-reveal__portrait { position: relative; width: min(460px, 70vw); height: clamp(150px, 31vh, 320px); overflow: hidden; background: #060609; border-radius: 4px; }
-.identity-reveal__video { width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); opacity: 0; }
-.identity-reveal__video--live { opacity: 1; }
-.identity-reveal__portrait::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 48px 18px #060609; pointer-events: none; }
-.identity-reveal__traces { position: absolute; inset: 0; }
-.identity-reveal__traces canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; animation: identity-gather 2s ease both; }
-.identity-reveal__traces canvas + canvas { animation-delay: .2s; }
-.identity-reveal__traces > div { position: absolute; inset: 20% 12%; font-size: var(--type-body); text-shadow: 0 1px 5px #000; animation: identity-gather 2.4s ease both; }
-.identity-reveal h1 { margin: 0; font-size: clamp(1.875rem, 4vw, var(--type-display)); }
-.identity-reveal__closure { font-size: var(--type-body); line-height: 1.7; margin: 0; transition: opacity 1s; }
-.identity-reveal__notice { font-size: var(--type-body); color: var(--text-secondary); text-align: center; }
-.identity-reveal__off { color: var(--text-secondary); background: none; border: 0; border-bottom: 1px solid var(--line); cursor: pointer; padding: 7px; }
-@keyframes identity-gather { from { opacity: 0; transform: translateY(24px) scale(.94); } to { opacity: 1; transform: none; } }
-@media(prefers-reduced-motion: reduce) { .identity-reveal * { animation: none !important; transition: none !important; } }
-@media print { .identity-reveal__video { display: none !important; } }
-.report-stage-06[data-reveal-phase="0"] .identity-reveal__traces > * { animation-play-state: paused; }
-
-.identity-reveal[hidden] { display: none; }
-.camera-consent { width: min(560px, 86vw); text-align: left; }
-.camera-consent h2 { margin: 0 0 24px; font-size: var(--type-question); font-weight: var(--weight-question); }
-.camera-consent h2:focus { outline: none; }
-.camera-consent p { margin: 12px 0; color: var(--text-secondary); font-size: var(--type-body); line-height: 1.8; word-break: keep-all; }
-.camera-consent__actions { display: flex; flex-wrap: wrap; gap: 16px 24px; margin-top: 32px; }
-.camera-consent button:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 5px; }
-
-.camera-consent { max-width: 600px; }
-@media (max-width: 640px) {
-  .camera-consent__actions { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
-  .identity-reveal__portrait { max-height: 28dvh; }
-}
-
-.identity-preamble { width: min(680px, 86vw); font-size: var(--type-body-lg); line-height: 1.8; white-space: pre-line; text-align: center; }
-.identity-preamble__evidence, .identity-reveal__evidence { font-size: var(--type-body); line-height: 1.7; color: var(--text-secondary); margin: 20px 0 0; }
-.identity-reveal__closure { white-space: pre-line; font-size: var(--type-body-lg); line-height: 1.8; }
-.identity-reveal__final { font-size: var(--type-body-lg); line-height: 1.8; color: var(--trace); white-space: pre-line; }
-.identity-reveal [hidden] { display: none; }
-@media (max-width: 640px) {
-  .identity-preamble, .identity-reveal__closure, .identity-reveal__final { font-size: var(--type-body); }
-  .identity-reveal__portrait { height: 20dvh; }
-  .identity-reveal { gap: 10px; }
-  .identity-reveal__evidence { margin-top: 0; }
-  .identity-reveal__setup { font-size: var(--type-body-lg); }
-}
-
-/* Every line from the preamble on matches the single lines of the earlier
-   stages (report-stage-02__line, report-stage-05__line). */
-.identity-preamble,
-.identity-reveal__evidence,
-.identity-reveal__closure,
-.identity-reveal__final {
-  font-size: clamp(var(--type-body), 2.4vw, 1.5625rem);
-  line-height: 1.72;
-}
-@media (max-width: 640px) {
-  .identity-preamble,
-  .identity-reveal__setup,
-  .identity-reveal__evidence,
-  .identity-reveal__closure,
-  .identity-reveal__final { font-size: var(--type-body); }
-}
-
-/* ── The ID card's silhouette, returning ───────────────────────────────────
-   The same head-and-shoulders mass as .pass-card__silhouette (Registration),
-   drawn as a mask so it can be filled with the visitor's light. "Side" is
-   the turned-away pose: narrower shoulders, head off-centre. The turn to
-   front is a crossfade between the two. */
-
-/* Landing's HeroFigure proportions (400 × 560 design space). With
-   `.identity-figure--hero` the mask is HeroFigure's own rendered bust;
-   the radial masks below are only the fallback when it cannot be painted —
-   a round head (ry = rx × 5/7 in this box) on a neck that runs into the
-   shoulders, never a free-floating oval. */
-.identity-figure {
+.report-reveal__visual {
   position: relative;
-  height: clamp(200px, 38vh, 380px);
-  aspect-ratio: 400 / 560;
-  --mask-front:
-    radial-gradient(ellipse 19% 13.6% at 50% 25%, #000 0 88%, transparent 100%),
-    radial-gradient(ellipse 10% 13% at 50% 47%, #000 0 85%, transparent 100%),
-    radial-gradient(ellipse 52% 40% at 50% 100%, #000 0 80%, transparent 100%);
-  --mask-side:
-    radial-gradient(ellipse 18% 13.6% at 46% 25%, #000 0 88%, transparent 100%),
-    radial-gradient(ellipse 9% 13% at 49% 47%, #000 0 85%, transparent 100%),
-    radial-gradient(ellipse 40% 40% at 50% 100%, #000 0 80%, transparent 100%);
-  /* The body runs out of light at the bottom instead of being cut off. */
-  -webkit-mask-image: linear-gradient(#000 72%, transparent);
-  mask-image: linear-gradient(#000 72%, transparent);
+  width: 225.781px;
+  height: 210.286px;
+  overflow: hidden;
+  border: 1.107px solid rgba(255, 255, 255, 0.16);
+  box-sizing: border-box;
 }
 
-/* HeroFigure's mask already fades its shoulders and base into the room. */
-.identity-figure--hero {
-  --mask-front: var(--figure-mask);
-  --mask-side: var(--figure-mask);
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-
-.identity-figure--hero .identity-figure__mass,
-.identity-figure--hero .identity-figure__fill {
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-}
-
-/* The turn to front: HeroFigure's own light-and-shadow cues return over the
-   visitor's light, so the face that faces you is the first film's figure. */
-.identity-figure__face {
-  position: absolute;
-  inset: 0;
-  background-size: 100% 100%;
-  mix-blend-mode: overlay;
-  opacity: 0.85;
-  pointer-events: none;
-}
-
-.identity-figure__pose {
-  position: absolute;
-  inset: 0;
-}
-
-.identity-figure__mass,
-.identity-figure__fill {
-  position: absolute;
-  inset: 0;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-}
-
-.identity-figure__pose--front .identity-figure__mass,
-.identity-figure__pose--front .identity-figure__fill {
-  -webkit-mask-image: var(--mask-front);
-  mask-image: var(--mask-front);
-}
-
-.identity-figure__pose--side .identity-figure__mass,
-.identity-figure__pose--side .identity-figure__fill {
-  -webkit-mask-image: var(--mask-side);
-  mask-image: var(--mask-side);
-}
-
-.identity-figure__mass {
-  background: rgba(255, 255, 255, 0.32);
-}
-
-.identity-figure__fill {
-  background-color: rgba(var(--trace-rgb), 0.35);
-  background-size: cover, cover;
-  background-position: center, center;
-  background-blend-mode: screen;
-}
-
-/* The live mirror: over the silhouette, softened at the edges so the light
-   underneath still reads. Never recorded — see the camera effect. */
-.identity-figure__mirror {
+.report-reveal__visual > img,
+.report-reveal__visual-fill {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scaleX(-1);
-  opacity: 0;
-  transition: opacity 1.4s ease;
-  -webkit-mask-image: radial-gradient(ellipse 46% 52% at 50% 46%, #000 55%, transparent 100%);
-  mask-image: radial-gradient(ellipse 46% 52% at 50% 46%, #000 55%, transparent 100%);
 }
 
-.identity-figure__mirror--on {
-  opacity: 0.88;
+.report-reveal__visual--sound,
+.report-reveal__visual--sentence { background: #0f0f17; }
+
+.report-reveal__wave {
+  left: -15.71px;
+  top: 68.18px;
+  transform: scale(0.3984);
+  transform-origin: 0 0;
 }
 
-/* Rendered once, then used as the fill's image. */
-.identity-figure__source {
-  display: none;
+.report-reveal__visual-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 5, 13, 0.35);
 }
 
-.identity-card {
+.report-reveal__visual-caption {
+  position: absolute;
+  left: 14.39px;
+  top: 175.98px;
+  margin: 0;
+  font-size: 13.281px;
+  line-height: 1.4;
+  letter-spacing: -0.2656px;
+  color: var(--fg-secondary);
+  white-space: nowrap;
+}
+.report-reveal__visual-caption--primary { color: var(--fg-primary); }
+
+.report-reveal__visual--sentence {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  flex-direction: column;
+  gap: 11.068px;
+  padding: 19.922px 17.708px 0;
 }
 
-.identity-card__label {
-  font-family: var(--font-mono);
-  font-size: var(--type-meta);
-  letter-spacing: 0.16em;
-  color: var(--text-tertiary);
+.report-reveal__record--arriving .report-reveal__visual--sentence,
+.report-reveal__record--arriving .report-reveal__visual {
+  border-color: var(--accent-default);
+  box-shadow: 0 0 26.563px rgba(138, 107, 255, 0.5);
 }
 
-.identity-card__name {
-  font-family: var(--font-kr);
-  font-size: var(--type-body-lg);
-  color: var(--text-tertiary);
+.report-reveal__sentence {
+  margin: 0;
+  font-size: 14.388px;
+  line-height: 1.4;
+  letter-spacing: -0.2878px;
+  color: var(--fg-secondary);
+}
+.report-reveal__sentence--added { color: var(--violet-200); }
+
+.report-reveal__sentence-bar {
+  flex: none;
+  width: 30.99px;
+  height: 2.214px;
+  background: var(--accent-default);
 }
 
-.identity-card__name--named {
-  color: var(--text-primary);
-}
-
-.identity-reveal__slot {
-  min-height: clamp(64px, 10vh, 96px);
+.report-reveal__label {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 8.854px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.report-reveal__label-no {
+  font-family: var(--font-geist-mono);
+  font-size: 12.174px;
+  letter-spacing: 0.7305px;
+  color: var(--violet-300);
+}
+.report-reveal__label-name {
+  font-size: 14.388px;
+  letter-spacing: -0.2878px;
+  color: var(--fg-primary);
+}
+.report-reveal__label-state {
+  font-size: 13.281px;
+  letter-spacing: -0.2656px;
+  color: var(--accent-default);
+}
+.report-reveal__record--arriving .report-reveal__label-no { color: var(--accent-default); }
+.report-reveal__record--arriving .report-reveal__label-name { color: var(--fg-secondary); }
+
+/* "3 / 4" under the question. */
+.report-reveal__progress {
+  position: absolute;
+  left: 120px;
+  top: 265px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.report-reveal__progress span {
+  width: 28px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.24);
+  transition: background-color 0.4s ease;
+}
+.report-reveal__progress span.is-on { background: var(--accent-default); }
+.report-reveal__progress em {
+  font-style: normal;
+  font-family: var(--font-geist-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.66px;
+  color: var(--fg-tertiary);
 }
 
-.identity-reveal__slot h1,
-.identity-reveal__slot p {
+/* ── R5B-2: the figure ──────────────────────────────────────────────── */
+.report-reveal__figure { position: absolute; inset: 0; }
+
+.report-reveal__poster {
+  position: absolute;
+  left: 557.41px;
+  top: -31px;
+  width: 806.171px;
+  height: 1141.348px;
+  overflow: hidden;
+}
+
+.report-reveal__poster-image {
+  position: absolute;
+  left: -28.68px;
+  top: -34.13px;
+  width: 854.463px;
+  height: 1209.769px;
+  background: #0a0714;
+}
+.report-reveal__poster-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: bottom;
+  opacity: 0.6;
+}
+
+.report-reveal__refraction {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-position: bottom;
+  mix-blend-mode: color-dodge;
+}
+
+/* The live mirror: never recorded, only ever drawn into the figure. */
+.report-reveal__mirror {
+  position: absolute;
+  left: 112px;
+  top: 120px;
+  width: 582px;
+  height: 640px;
+  object-fit: cover;
+  transform: scaleX(-1);
+  filter: grayscale(1) contrast(1.05);
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(ellipse 48% 50% at 50% 46%, #000 40%, transparent 100%);
+  mask-image: radial-gradient(ellipse 48% 50% at 50% 46%, #000 40%, transparent 100%);
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+.report-reveal__mirror--on { opacity: 0.6; }
+
+.report-reveal__light-trace {
+  position: absolute;
+  left: 700px;
+  top: 120px;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+}
+
+.report-reveal__sound-trace {
+  position: absolute;
+  left: 512px;
+  top: 520px;
+  width: 896px;
+  height: 252px;
+}
+.report-reveal__sound-trace img {
+  position: absolute;
+  left: 44.8px;
+  top: -8.4px;
+  width: 851.2px;
+  height: 268.8px;
+  mix-blend-mode: screen;
+}
+
+.report-reveal__side-fade {
+  position: absolute;
+  top: 0;
+  width: 170px;
+  height: 1080px;
+}
+.report-reveal__side-fade--left { left: 556px; background: linear-gradient(to right, #050509, rgba(5, 5, 9, 0)); }
+.report-reveal__side-fade--right { left: 1195px; background: linear-gradient(to right, rgba(5, 5, 9, 0), #050509); }
+
+.report-reveal__top-fade {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 220px;
+  background: linear-gradient(to bottom, rgba(8, 8, 15, 0.75), rgba(8, 8, 15, 0));
+}
+
+.report-reveal__bottom-fade {
+  position: absolute;
+  left: 0;
+  top: 720px;
+  width: 1920px;
+  height: 360px;
+  background: linear-gradient(to bottom, rgba(8, 8, 15, 0), rgba(8, 8, 15, 0.6) 55%, rgba(8, 8, 15, 0.92));
+}
+
+.report-reveal__statement {
+  position: absolute;
+  left: 0;
+  top: 836px;
+  width: 1920px;
+  text-align: center;
+  text-shadow: 0 1px 18px rgba(0, 0, 0, 0.7);
+}
+.report-reveal__statement > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.report-reveal__statement p,
+.report-reveal__statement h1 { margin: 0; line-height: 1.4; white-space: nowrap; }
+.report-reveal__statement-code {
+  font-family: var(--font-geist-mono);
+  font-size: 12px;
+  letter-spacing: 0.72px;
+  color: var(--violet-300);
+}
+.report-reveal__statement-line {
+  font-size: 48px;
+  font-weight: 600;
+  letter-spacing: -0.96px;
+  color: var(--fg-primary);
+}
+.report-reveal__statement-note {
+  font-family: var(--font-geist-mono);
+  font-size: 11px;
+  letter-spacing: 0.66px;
+  color: var(--fg-tertiary);
+}
+
+/* ── small controls ─────────────────────────────────────────────────── */
+.report-reveal__light-source { display: none; }
+
+.report-reveal__notice {
+  position: absolute;
+  left: 120px;
+  top: 164px;
   margin: 0;
+  max-width: 560px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--fg-secondary);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .identity-figure__mirror { transition: none; }
+.report-reveal__camera-off {
+  position: absolute;
+  left: 120px;
+  top: 929.5px;
+  transform: translateY(-50%);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-geist-mono);
+  font-size: 12px;
+  letter-spacing: 0.72px;
+  color: var(--fg-tertiary);
+  cursor: pointer;
 }
-
-@media print {
-  .identity-figure__mirror { display: none !important; }
-}
-
-/* The reveal is now the Final Report's opening beat and holds on two lines. */
-.identity-reveal__slot h1.identity-reveal__you {
-  font-size: var(--type-title);
-  line-height: 1.5;
-  font-weight: 400;
-  white-space: pre-line;
-  word-break: keep-all;
-}
+.report-reveal__camera-off:hover { color: var(--fg-primary); }
