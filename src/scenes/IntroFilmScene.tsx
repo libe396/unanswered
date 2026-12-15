@@ -2,10 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Stage, StageHud } from '../components/stage';
 import { useExperienceStore } from '../store/experienceStore';
 import { setFilmMuted } from '../hooks/useFilmSound';
+import floorDown from '../assets/elevator/floor-down.svg';
 import './IntroFilmScene.css';
 
-/** B1 → B5. The elevator before this left the car at B1. */
+/**
+ * The five bars are B1–B5, ARCHIVE being B5. The car only gets as far as B3
+ * during the film (Figma E1): the elevator before this left it at B1, and the
+ * last two floors stay unlit.
+ */
 const FLOORS = ['B1', 'B2', 'B3', 'B4', 'B5'];
+const FILM_LAST_FLOOR = 2;
 
 /**
  * Fade-to-black on the film's last frame, then a short held silence before
@@ -151,8 +157,8 @@ export function IntroFilmScene() {
     .filter(Boolean)
     .join(' ');
 
-  // The car descends across the film: B1 at the top, B5 as it ends.
-  const floorIndex = Math.min(FLOORS.length - 1, Math.floor(progress * FLOORS.length));
+  // The car descends across the film: B1 at the top, B3 as it ends.
+  const floorIndex = Math.min(FILM_LAST_FLOOR, Math.floor(progress * (FILM_LAST_FLOOR + 1)));
 
   return (
     <Stage className={sceneClass}>
@@ -198,7 +204,11 @@ export function IntroFilmScene() {
       <div className="intro-film-scene__shade intro-film-scene__shade--bottom" aria-hidden="true" />
 
       <div className="intro-film-scene__floor" data-node-id="1344:166">
-        <p className="intro-film-scene__floor-no">{FLOORS[floorIndex]}</p>
+        <div className="intro-film-scene__floor-row">
+          <img className="intro-film-scene__floor-down" src={floorDown} width={14} height={14} alt="" aria-hidden="true" />
+          <p className="intro-film-scene__floor-no">{FLOORS[floorIndex]}</p>
+        </div>
+        <p className="intro-film-scene__floor-caption">ARCHIVE까지</p>
         <div className="intro-film-scene__floor-bars" aria-hidden="true">
           {FLOORS.map((floor, index) => (
             <span
