@@ -132,6 +132,7 @@ const REBUILT_SCENES: ReadonlySet<SceneId> = new Set<SceneId>([
   'intro',
   'introFilm',
   'board',
+  'lightArchive',
   'soundClues',
   'memorySketch',
   'sentenceClues',
