@@ -10,18 +10,25 @@
   The spotlight follows the cursor (1336:195). Figma draws it as a radial
   gradient 1066.7 × 981.8 with four stops; it darkens everything the visitor
   is not looking at rather than lighting what they are. Narrowed to 860 × 790
-  at the user's request (2026-12-15) — same stops, a tighter beam.
+  at the user's request (2026-12-15), then darkened to match the landing:
+  a clear, faintly lifted centre and edges that fall to 0.9.
 */
 .board-scene__spotlight {
   position: absolute;
   inset: 0;
   pointer-events: none;
   background: radial-gradient(
+    450px 410px at var(--spot-x, 921.6px) var(--spot-y, 540px),
+    rgba(214, 218, 236, 0.07) 0%,
+    rgba(214, 218, 236, 0) 100%
+  ),
+  radial-gradient(
     860px 790px at var(--spot-x, 921.6px) var(--spot-y, 540px),
     rgba(5, 5, 8, 0) 0%,
-    rgba(5, 5, 8, 0.03) 35%,
-    rgba(5, 5, 8, 0.35) 70%,
-    rgba(5, 5, 8, 0.7) 100%
+    rgba(5, 5, 8, 0) 20%,
+    rgba(5, 5, 8, 0.5) 48%,
+    rgba(5, 5, 8, 0.82) 72%,
+    rgba(5, 5, 8, 0.9) 100%
   );
 }
 
@@ -43,11 +50,17 @@
 @media (prefers-reduced-motion: reduce) {
   .board-scene__spotlight {
     background: radial-gradient(
+      450px 410px at 921.6px 540px,
+      rgba(214, 218, 236, 0.07) 0%,
+      rgba(214, 218, 236, 0) 100%
+    ),
+    radial-gradient(
       860px 790px at 921.6px 540px,
       rgba(5, 5, 8, 0) 0%,
-      rgba(5, 5, 8, 0.03) 35%,
-      rgba(5, 5, 8, 0.35) 70%,
-      rgba(5, 5, 8, 0.7) 100%
+      rgba(5, 5, 8, 0) 20%,
+      rgba(5, 5, 8, 0.5) 48%,
+      rgba(5, 5, 8, 0.82) 72%,
+      rgba(5, 5, 8, 0.9) 100%
     );
   }
 }

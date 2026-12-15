@@ -20,13 +20,21 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* Fixed where Figma draws it; M0 does not follow the cursor. */
+  /* Fixed where Figma draws it; M0 does not follow the cursor. Darkened
+     2026-12-15 at the user's request: a clear, faintly lifted centre and
+     edges that fall to 0.9, like a flashlight in a dark room. */
   background: radial-gradient(
+    560px 520px at 921.6px 540px,
+    rgba(214, 218, 236, 0.07) 0%,
+    rgba(214, 218, 236, 0) 100%
+  ),
+  radial-gradient(
     1066.7px 981.8px at 921.6px 540px,
     rgba(5, 5, 8, 0) 0%,
-    rgba(5, 5, 8, 0.03) 35%,
-    rgba(5, 5, 8, 0.35) 70%,
-    rgba(5, 5, 8, 0.7) 100%
+    rgba(5, 5, 8, 0) 20%,
+    rgba(5, 5, 8, 0.5) 48%,
+    rgba(5, 5, 8, 0.82) 72%,
+    rgba(5, 5, 8, 0.9) 100%
   );
 }
 
