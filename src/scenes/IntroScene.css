@@ -77,8 +77,8 @@
   color: var(--fg-tertiary);
 }
 .intro-scene__floor-bars { display: flex; gap: 6px; }
-.intro-scene__floor-bars span { width: 18px; height: 2px; background: var(--accent-default); }
-.intro-scene__floor-bars span.is-current { width: 32px; box-shadow: 0 0 8px rgba(138, 107, 255, 0.9); }
+/* B1–B5, none reached yet: the film lights them on the way down. */
+.intro-scene__floor-bars span { width: 18px; height: 2px; background: rgba(255, 255, 255, 0.24); }
 
 /* Readout in the gap of the seam. */
 .intro-scene__readout {

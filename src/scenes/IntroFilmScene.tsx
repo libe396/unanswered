@@ -7,7 +7,7 @@ import './IntroFilmScene.css';
 
 /**
  * The five bars are B1–B5, ARCHIVE being B5. The car only gets as far as B3
- * during the film (Figma E1): the elevator before this left it at B1, and the
+ * during the film (Figma E1): the elevator before this waited at 1F, and the
  * last two floors stay unlit.
  */
 const FLOORS = ['B1', 'B2', 'B3', 'B4', 'B5'];

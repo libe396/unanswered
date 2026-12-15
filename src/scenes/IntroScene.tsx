@@ -40,10 +40,9 @@ export function IntroScene() {
   const [statusIndex, setStatusIndex] = useState(0);
   const [departureReady, setDepartureReady] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
-  // Literal car-floor readout: the elevator descends from 3F to B1 on
-  // departure (see handleApprove). Displayed with its unit rather than as a
-  // bare "3", which read as an unexplained number.
-  const [floor, setFloor] = useState('3F');
+  // The car waits at 1F. 기록 열기 sets it moving (the number flickers), and
+  // the film takes it down from B1 to B3.
+  const floor = '1F';
   const [floorFlicker, setFloorFlicker] = useState(false);
   const [departing, setDeparting] = useState(false);
 
@@ -133,7 +132,6 @@ export function IntroScene() {
 
     schedule(() => {
       setFloorFlicker(true);
-      setFloor('B1');
       setElevatorVolume(0.035);
     }, stillness);
     schedule(() => {
@@ -197,7 +195,7 @@ export function IntroScene() {
           <p className={`intro-scene__floor-no${floorFlicker ? ' is-flicker' : ''}`}>{floor}</p>
           <p className="intro-scene__floor-caption">FLOOR</p>
           <div className="intro-scene__floor-bars" aria-hidden="true">
-            <span /><span /><span /><span /><span className="is-current" />
+            <span /><span /><span /><span /><span />
           </div>
         </motion.div>
 
