@@ -132,6 +132,7 @@ const REBUILT_SCENES: ReadonlySet<SceneId> = new Set<SceneId>([
   'introFilm',
   'board',
   'soundClues',
+  'memorySketch',
 ]);
 
 export function SceneController() {

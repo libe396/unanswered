@@ -14,15 +14,42 @@ import {
   summarizeMemory,
 } from '../lib/memoryTracking';
 import { MEMORY_THRESHOLDS } from '../lib/memoryThresholds';
-import { StageHeader } from '../components/StageHeader';
+import { motion, useReducedMotion } from 'framer-motion';
+import { BOARD_META, roomTitle } from '../lib/board';
+import {
+  Stage,
+  StageHud,
+  TopBar,
+  Question,
+  CtaButton,
+  CtaRow,
+  StageStatus,
+  enter,
+  enterTransition,
+} from '../components/stage';
 import { MemoryRoom } from '../components/MemoryRoom';
-import { ROOM_WIDTH, ROOM_HEIGHT } from '../data/memoryRoomGeometry';
+import { ROOM_WIDTH, ROOM_HEIGHT, ROOM_OBJECT_GEOMETRY } from '../data/memoryRoomGeometry';
+import roomIllustrationUrl from '../assets/memory/room-final.webp';
 import type { SceneBehaviorRecord, Stroke, StrokePoint } from '../types';
 import './MemorySketchScene.css';
 
 const CANVAS_WIDTH = ROOM_WIDTH;
 const CANVAS_HEIGHT = ROOM_HEIGHT;
 const BRUSH_WIDTHS = [{ label: '가늘게', width: 2 }, { label: '보통', width: 4 }, { label: '굵게', width: 7 }];
+/** Figma 1408:243: the three thickness marks are 1.5, 3 and 5px tall. */
+const WIDTH_BARS = [1.5, 3, 5];
+
+const META = BOARD_META.memory;
+const ROOM_LABEL = roomTitle('memory');
+
+/**
+ * Figma seats the window's marker lower than the geometry's default
+ * (1417:176, centre 648.8,218.2 on the stage), clear of the top bar. In room
+ * units, at 1672 → 1920.
+ */
+const MARKER_SEATS: Partial<Record<string, [number, number]>> = { window: [565, 190] };
+/** The room is drawn at 1672 wide and shown at 1920. */
+const ROOM_TO_STAGE = 1920 / ROOM_WIDTH;
 
 /** The only implement the Zone offers. Named so the record has something to
  *  say when a second one is added, rather than a field that means nothing. */
@@ -113,6 +140,9 @@ export function MemorySketchScene() {
   const storedMemorySketch = useExperienceStore((s) => s.memorySketch);
   const setMemorySketch = useExperienceStore((s) => s.setMemorySketch);
   const completeScene = useExperienceStore((s) => s.completeScene);
+  const returnToBoard = useExperienceStore((s) => s.returnToBoard);
+  const reportId = useExperienceStore((s) => s.investigator?.reportId ?? null);
+  const reduced = useReducedMotion();
   const tracking = useSceneTracking('memorySketch', MEMORY_TRACKING_GROUPS, {
     debugView: readMemoryTracking,
   });
@@ -372,208 +402,191 @@ export function MemorySketchScene() {
 
   const isRoom = phase === 'room';
   const isDrawing = phase === 'drawing';
-  const isChoice = phase === 'drawingChoice';
-
-  /*
-    One object across all three phases: the room, with the stroke canvas laid
-    over it. The canvas is `inset: 0` inside the same box the illustration
-    fills, so the two rects are identical by construction and stay identical
-    at any size — no observer needed. Stroke points stay normalized to 0–1; the canvas bitmap and SVG both use
-    the final image dimensions, so display size never changes their alignment.
-  */
-  const surface = (
-    <div className="memory-sketch-scene__surface">
-      <MemoryRoom
-        showSelectionMarkers
-        showAvailableObjects
-        selectedIds={selectedObjects}
-        interactive={isRoom}
-        onSelectToggle={toggleObject}
-        onViewStart={(id) => tracking.viewStart(OBJECT_GROUP, id)}
-        onViewEnd={(id) => tracking.viewEnd(OBJECT_GROUP, id)}
-      />
-      {isDrawing || strokes.length > 0 ? (
-        <canvas
-          ref={canvasRef}
-          width={CANVAS_WIDTH}
-          height={CANVAS_HEIGHT}
-          className={`memory-sketch-scene__canvas${
-            isDrawing ? '' : ' memory-sketch-scene__canvas--preview'
-          }`}
-          aria-label="방 위에 흔적 덧그리기"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
-        />
-      ) : null}
-    </div>
-  );
-
-  const collected = (
-    <div className="memory-sketch-scene__collected">
-      <p className="memory-sketch-scene__collected-label">남겨둔 흔적</p>
-      {selectedObjects.length ? (
-        <ol className="memory-sketch-scene__object-list">
-          {selectedObjects.map((id, index) => {
-            const label = MEMORY_ROOM_OBJECTS.find((item) => item.id === id)?.label ?? id;
-            return (
-              <li key={id} className="memory-sketch-scene__object">
-                <span className="memory-sketch-scene__object-number" aria-hidden="true">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <span className="memory-sketch-scene__object-label">{label}</span>
-                {isRoom ? (
-                  <button
-                    type="button"
-                    className="memory-sketch-scene__object-remove"
-                    onClick={() => toggleObject(id)}
-                    aria-label={`${label} 선택 해제`}
-                  >
-                    ×
-                  </button>
-                ) : null}
-              </li>
-            );
-          })}
-        </ol>
-      ) : (
-        <p className="memory-sketch-scene__object-empty">고른 물건이 여기에 놓입니다.</p>
-      )}
-    </div>
-  );
+  const fade = enter(reduced);
 
   return (
-    <div className="memory-sketch-scene memory-sketch-scene--room">
-      <div className="memory-sketch-scene__workspace">
-        <StageHeader
-          eyebrow="기억의 흔적"
-          title={isDrawing ? '방 위에 덧그려 주세요' : '그 사람은 무엇을 두고 갔을까요?'}
-          description={
+    <Stage className={`memory-sketch-scene memory-sketch-scene--${phase}`}>
+      {/* ── room sketch (1417:163) ────────────────────────────────────────────
+          The room fills the stage; the stroke canvas is laid over the same box
+          so the two rects stay identical by construction. Stroke points stay
+          normalized to 0–1, so the record is unchanged by the larger room. */}
+      <div className="memory-sketch-scene__surface">
+        <MemoryRoom
+          showAvailableObjects
+          selectedIds={selectedObjects}
+          interactive={isRoom}
+          onSelectToggle={toggleObject}
+          onViewStart={(id) => tracking.viewStart(OBJECT_GROUP, id)}
+          onViewEnd={(id) => tracking.viewEnd(OBJECT_GROUP, id)}
+        />
+        {/* Figma 1417:174 "ink (screen · 선이 채움 위로)": the same drawing
+            screened over the fills, which lifts the pencil lines through the
+            colour and brightens the room to the design's grey. */}
+        <img className="memory-sketch-scene__ink" src={roomIllustrationUrl} alt="" aria-hidden="true" />
+        {/* Markers (1417:175) sit above the screened ink, so they are drawn
+            here on the stage rather than inside the room's SVG. */}
+        {selectedObjects.map((id, index) => {
+          const object = ROOM_OBJECT_GEOMETRY.find((item) => item.id === id);
+          if (!object) return null;
+          const [x, y] = MARKER_SEATS[id] ?? object.marker;
+          return (
+            <span
+              key={id}
+              className="memory-sketch-scene__marker"
+              style={{ left: x * ROOM_TO_STAGE, top: y * ROOM_TO_STAGE }}
+              aria-hidden="true"
+            >
+              {String(index + 1).padStart(2, '0')}
+            </span>
+          );
+        })}
+        {isDrawing || strokes.length > 0 ? (
+          <canvas
+            ref={canvasRef}
+            width={CANVAS_WIDTH}
+            height={CANVAS_HEIGHT}
+            className={`memory-sketch-scene__canvas${isDrawing ? '' : ' memory-sketch-scene__canvas--preview'}`}
+            aria-label="방 위에 흔적 덧그리기"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+          />
+        ) : null}
+      </div>
+
+      <div className="memory-sketch-scene__top-fade" aria-hidden="true" />
+      <div className="memory-sketch-scene__bottom-fade" aria-hidden="true" />
+
+      <motion.div
+        key={isDrawing ? 'draw' : 'room'}
+        variants={fade}
+        initial="initial"
+        animate="animate"
+        transition={enterTransition(reduced)}
+      >
+        <Question
+          archive={META.archive}
+          room={META.korean}
+          question={isDrawing ? '방 위에 마음껏 덧그려 주세요.' : '그 사람은 무엇을 두고 갔을까요?'}
+          note={
             isDrawing
               ? '남기고 싶은 곳에 선 하나를 그려 주세요. 그냥 넘어가도 됩니다.'
-              : `물건을 ${MEMORY_MIN_OBJECT_SELECTION}개 이상 골라 주세요.`
+              : `물건을 ${MEMORY_MIN_OBJECT_SELECTION}개 이상 눌러 주세요.`
           }
         />
-        <div className="memory-sketch-scene__body">
-          {surface}
-          <aside className="memory-sketch-scene__sidebar" aria-label={isDrawing ? '드로잉 도구' : '선택한 흔적과 다음 단계'}>
-            {isDrawing ? (
-              <div className="memory-sketch-scene__controls" aria-label="드로잉 도구">
-                <div className="memory-sketch-scene__colors" role="group" aria-label="선 색상">
-                  {SKETCH_COLORS.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      className={`memory-sketch-scene__color${
-                        activeColor === color ? ' memory-sketch-scene__color--active' : ''
-                      }`}
-                      style={{ background: color }}
-                      onClick={() => selectColor(color)}
-                      aria-label={color}
-                      aria-pressed={activeColor === color}
-                    />
-                  ))}
-                </div>
+      </motion.div>
 
-                <div className="memory-sketch-scene__widths" role="group" aria-label="선 굵기">
-                  {BRUSH_WIDTHS.map(({ label, width }) => (
-                    <button
-                      key={width}
-                      type="button"
-                      className={`cta cta--secondary memory-sketch-scene__mini-btn${
-                        activeWidth === width ? ' memory-sketch-scene__mini-btn--on' : ''
-                      }`}
-                      aria-pressed={activeWidth === width}
-                      onClick={() => selectWidth(width)}
-                    >
-                      <span aria-hidden="true" style={{ height: width }} />
-                      {label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="memory-sketch-scene__actions">
-                  <button
-                    className="cta cta--secondary memory-sketch-scene__mini-btn"
-                    onClick={handleUndo}
-                    disabled={!strokes.length}
-                  >
-                    되돌리기
-                  </button>
-                  <button
-                    className="cta cta--secondary memory-sketch-scene__mini-btn"
-                    onClick={handleClear}
-                    disabled={!strokes.length}
-                  >
-                    전체 지우기
-                  </button>
-                </div>
-
+      {isDrawing ? (
+        <>
+          {/* 1408:236 — the floating tool bar. */}
+          <div className="memory-sketch-scene__tools" role="group" aria-label="드로잉 도구">
+            <div className="memory-sketch-scene__colors" role="group" aria-label="선 색상">
+              {SKETCH_COLORS.map((color) => (
                 <button
-                  className="cta cta--primary memory-sketch-scene__confirm"
-                  onClick={handleConfirm}
+                  key={color}
+                  type="button"
+                  className={`memory-sketch-scene__color${activeColor === color ? ' is-active' : ''}`}
+                  style={{ background: color }}
+                  onClick={() => selectColor(color)}
+                  aria-label={color}
+                  aria-pressed={activeColor === color}
+                />
+              ))}
+            </div>
+            <span className="memory-sketch-scene__divider" aria-hidden="true" />
+            <div className="memory-sketch-scene__widths" role="group" aria-label="선 굵기">
+              {BRUSH_WIDTHS.map(({ label, width }, index) => (
+                <button
+                  key={width}
+                  type="button"
+                  className={`memory-sketch-scene__width${activeWidth === width ? ' is-active' : ''}`}
+                  aria-pressed={activeWidth === width}
+                  aria-label={label}
+                  onClick={() => selectWidth(width)}
                 >
-                  기록 남기기
+                  <span style={{ height: WIDTH_BARS[index] }} />
                 </button>
-              </div>
+              ))}
+            </div>
+            <span className="memory-sketch-scene__divider" aria-hidden="true" />
+            <button type="button" className="memory-sketch-scene__tool-text" onClick={handleUndo} disabled={!strokes.length}>
+              되돌리기
+            </button>
+            <button type="button" className="memory-sketch-scene__tool-text" onClick={handleClear} disabled={!strokes.length}>
+              전체 지우기
+            </button>
+          </div>
+          <CtaRow>
+            <CtaButton variant="secondary" onClick={handleSkipDrawing}>
+              그리지 않고 남기기
+            </CtaButton>
+            <CtaButton onClick={handleConfirm}>이 흔적으로 남기기</CtaButton>
+          </CtaRow>
+        </>
+      ) : (
+        <>
+          {/* 1408:199 — what has been left so far. In the room a chip can be
+              pressed to put the object back. */}
+          <StageStatus>
+            <p className="memory-sketch-scene__collected-label">남겨둔 흔적</p>
+            {selectedObjects.length ? (
+              <ol className="memory-sketch-scene__chips">
+                {selectedObjects.map((id, index) => {
+                  const label = MEMORY_ROOM_OBJECTS.find((item) => item.id === id)?.label ?? id;
+                  return (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        className="memory-sketch-scene__chip"
+                        onClick={() => toggleObject(id)}
+                        disabled={!isRoom}
+                        aria-label={`${label} 선택 해제`}
+                      >
+                        <span className="memory-sketch-scene__chip-no">{String(index + 1).padStart(2, '0')}</span>
+                        <span>{label}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
             ) : (
-              <>
-                {collected}
-                {isChoice ? (
-                  <div className="memory-sketch-scene__choice">
-                    <p>방 위에 덧그리고 싶은 곳이 있나요?</p>
-                    <div className="memory-sketch-scene__choice-actions">
-                      <button className="cta cta--secondary" onClick={handleSkipDrawing}>
-                        그리지 않고 계속
-                      </button>
-                      <button className="cta cta--primary" onClick={() => { finishReplay(); setPhase('drawing'); }}>
-                        흔적 덧그리기
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <p className="metric memory-sketch-scene__count">
-                      <span className="metric__label">
-                        {/* The minimum now lives on the disabled button itself. */}
-                        {selectedObjects.length}개 선택
-                      </span>
-                    </p>
-                    <button
-                      className="cta cta--primary memory-sketch-scene__confirm"
-                      onClick={proceedFromRoom}
-                      disabled={selectedObjects.length < MEMORY_MIN_OBJECT_SELECTION}
-                    >
-                      {selectedObjects.length < MEMORY_MIN_OBJECT_SELECTION
-                        ? `물건을 ${MEMORY_MIN_OBJECT_SELECTION}개 이상 고르면 이어집니다`
-                        : '다음으로'}
-                    </button>
-                  </>
-                )}
-              </>
+              <p className="memory-sketch-scene__chips-empty">고른 물건이 여기에 놓입니다.</p>
             )}
-          </aside>
-        </div>
-      </div>
+          </StageStatus>
+          <CtaRow>
+            <CtaButton
+              disabled={selectedObjects.length < MEMORY_MIN_OBJECT_SELECTION}
+              onClick={() => {
+                // The room's question is answered here, then the visitor goes
+                // straight on to the drawing — the step the design gives
+                // "흔적 덧그리기" in place of the old in-between choice.
+                proceedFromRoom();
+                setPhase('drawing');
+              }}
+            >
+              흔적 덧그리기
+            </CtaButton>
+          </CtaRow>
+        </>
+      )}
 
       {showEmptyConfirm ? (
         <div className="memory-sketch-scene__modal-veil">
-          <div className="memory-sketch-scene__modal glass">
-            <p className="memory-sketch-scene__modal-text">
-              그리지 않고 넘어갈까요?
-            </p>
+          <div className="memory-sketch-scene__modal" role="dialog" aria-modal="true">
+            <p className="memory-sketch-scene__modal-text">그리지 않고 넘어갈까요?</p>
             <div className="memory-sketch-scene__modal-actions">
-              <button className="cta cta--secondary" onClick={() => setShowEmptyConfirm(false)}>
+              <CtaButton variant="secondary" onClick={() => setShowEmptyConfirm(false)}>
                 돌아가기
-              </button>
-              <button className="cta cta--primary" onClick={finishMemory}>
-                계속하기
-              </button>
+              </CtaButton>
+              <CtaButton onClick={finishMemory}>계속하기</CtaButton>
             </div>
           </div>
         </div>
       ) : null}
-    </div>
+
+      <TopBar room={ROOM_LABEL} onBoard={returnToBoard} />
+      <StageHud recordId={reportId} />
+    </Stage>
   );
 }
