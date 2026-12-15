@@ -1,0 +1,46 @@
+/* R5R-3 word field (1481:1488): 1680×539 at x120 y341. */
+.report-words { position: absolute; left: 120px; top: 341px; width: 1680px; height: 539px; }
+.report-words p { position: absolute; margin: 0; white-space: nowrap; line-height: 1.4; }
+.report-words__dim {
+  color: var(--fg-tertiary);
+  opacity: 0.38;
+  filter: blur(0.6px);
+  letter-spacing: -0.02em;
+}
+.report-words__picked {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+.report-words__picked span {
+  font-family: var(--font-geist-mono);
+  font-size: 10px;
+  letter-spacing: 0.6px;
+  color: var(--violet-300);
+}
+.report-words__picked strong {
+  font-weight: 500;
+  font-size: 30px;
+  letter-spacing: -0.6px;
+  color: var(--fg-primary);
+  text-shadow: 0 0 18px rgba(138, 107, 255, 0.6);
+}
+.report-words__picked--line strong { font-size: 24px; letter-spacing: -0.48px; }
+
+.report-words__count {
+  position: absolute;
+  right: 120px;
+  top: 196px;
+  margin: 0;
+  display: flex;
+  gap: 24px;
+  font-size: 14px;
+  line-height: 1.4;
+  letter-spacing: -0.28px;
+  white-space: nowrap;
+}
+.report-words__count strong { font-weight: 500; color: var(--fg-primary); }
+.report-words__count span { color: var(--fg-tertiary); }

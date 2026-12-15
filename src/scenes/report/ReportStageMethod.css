@@ -1,0 +1,123 @@
+/* R5R-1 timeline (1481:1406): 1680×525 at x120 y341, one row every 118px. */
+.report-timeline {
+  position: absolute;
+  left: 120px;
+  top: 341px;
+  width: 1680px;
+  height: 525px;
+}
+.report-timeline__row { position: absolute; left: 0; width: 1680px; height: 118px; }
+.report-timeline__row p { position: absolute; line-height: 1.4; white-space: nowrap; }
+
+.report-timeline__no {
+  left: 0;
+  top: 29px;
+  font-family: var(--font-geist-mono);
+  font-size: 12px;
+  letter-spacing: 0.72px;
+  color: var(--violet-300);
+}
+.report-timeline__name {
+  left: 40px;
+  top: 23px;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.36px;
+  color: var(--fg-primary);
+}
+.report-timeline__sub {
+  left: 40px;
+  top: 51px;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  letter-spacing: -0.28px;
+  color: var(--fg-tertiary);
+}
+
+.report-timeline__track {
+  position: absolute;
+  left: 300px;
+  top: 39px;
+  width: 1300px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.report-timeline__span {
+  position: absolute;
+  top: 33px;
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(
+    to right,
+    rgba(138, 107, 255, 0),
+    rgba(138, 107, 255, var(--span-alpha, 0.4)) 50%,
+    rgba(138, 107, 255, calc(var(--span-alpha, 0.4) * 0.6))
+  );
+}
+
+/* Markers are centred on their moment. */
+.report-timeline__mark { position: absolute; transform: translateX(-50%); }
+.report-timeline__mark--picked { top: 22px; width: 36px; height: 36px; }
+.report-timeline__mark--changed,
+.report-timeline__mark--empty { top: 32px; width: 16px; height: 16px; }
+
+.report-timeline__row .report-timeline__flag {
+  top: -1px;
+  transform: translateX(-50%);
+  font-size: 13px;
+  letter-spacing: -0.26px;
+  color: var(--fg-tertiary);
+}
+.report-timeline__row .report-timeline__flag--changed { color: var(--violet-300); }
+
+.report-timeline__row .report-timeline__caption {
+  right: 0;
+  top: 55px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.28px;
+  color: var(--violet-200);
+}
+
+.report-timeline__axis {
+  position: absolute;
+  left: 300px;
+  top: 487px;
+  margin: 0;
+  font-family: var(--font-geist-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.66px;
+  color: var(--fg-tertiary);
+  white-space: pre;
+}
+
+.report-timeline__legend {
+  position: absolute;
+  right: 80px;
+  top: 483px;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+.report-timeline__legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: -0.26px;
+  color: var(--fg-secondary);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8);
+}
+.report-timeline__legend img { width: 10px; height: 10px; }
+.report-timeline__legend-bar {
+  display: block;
+  width: 24px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--accent-default);
+}

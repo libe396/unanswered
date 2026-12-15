@@ -1,0 +1,83 @@
+/* R5R-2 light pillars (1481:1461): 1200×560 at x360 y320, floor at y500. */
+.report-pillars {
+  position: absolute;
+  left: 360px;
+  top: 320px;
+  width: 1200px;
+  height: 560px;
+}
+.report-pillars__floor {
+  position: absolute;
+  left: 0;
+  top: 500px;
+  width: 1200px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.report-pillars__halo { position: absolute; top: 470px; width: 330px; height: 60px; }
+
+.report-pillars__pillar {
+  position: absolute;
+  width: 150px;
+  transform-origin: bottom;
+}
+.report-pillars__item--dim .report-pillars__pillar {
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.22));
+}
+.report-pillars__item--lit .report-pillars__pillar {
+  background: linear-gradient(to bottom, rgba(191, 178, 255, 0), rgba(153, 128, 255, 0.45) 60%, rgba(204, 191, 255, 0.95));
+  filter: blur(1px);
+}
+
+.report-pillars__cap { position: absolute; width: 150px; height: 2px; }
+.report-pillars__item--dim .report-pillars__cap { background: var(--fg-tertiary); }
+.report-pillars__item--lit .report-pillars__cap {
+  background: var(--violet-200);
+  box-shadow: 0 0 14px rgba(138, 107, 255, 0.9);
+}
+
+.report-pillars p { position: absolute; margin: 0; white-space: nowrap; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8); }
+.report-pillars__value { display: flex; align-items: flex-end; gap: 6px; }
+.report-pillars__value span { font-family: var(--font-display); line-height: 0.9; }
+.report-pillars__value em {
+  font-style: normal;
+  font-size: 16px;
+  line-height: 1.4;
+  letter-spacing: -0.32px;
+}
+.report-pillars__item--dim .report-pillars__value span { font-size: 48px; color: var(--fg-tertiary); }
+.report-pillars__item--dim .report-pillars__value em { color: var(--fg-tertiary); }
+.report-pillars__item--lit .report-pillars__value span { font-size: 72px; color: var(--fg-primary); }
+.report-pillars__item--lit .report-pillars__value em { color: var(--fg-secondary); }
+
+.report-pillars__name {
+  top: 518px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.32px;
+}
+.report-pillars__item--dim .report-pillars__name { color: var(--fg-tertiary); }
+.report-pillars__item--lit .report-pillars__name { color: var(--fg-primary); }
+
+.report-pillars__axis {
+  position: absolute;
+  right: 120px;
+  top: 813px;
+  font-family: var(--font-geist-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.66px;
+  color: var(--fg-tertiary);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8);
+}
+
+.report-finding__why-capture { display: contents; }
+
+/* The record dialog sits over the stage, centred. */
+.report-reading.report-finding .report-evidence-layer {
+  width: 560px;
+  max-height: 560px;
+  z-index: 20;
+}

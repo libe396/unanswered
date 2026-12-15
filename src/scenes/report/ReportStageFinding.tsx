@@ -1,10 +1,30 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { PersonalFinding } from '../../lib/personalFindingInterpretation';
+import { useExperienceStore } from '../../store/experienceStore';
+import { BOARD_META } from '../../lib/board';
+import { ROOM_ORDER, ROOM_SCENE, deriveRoomLog, firstAnswerExtremes, type RoomKey, type RoomLog } from '../../lib/roomRecord';
+import { CtaButton, CtaRow } from '../../components/stage';
 import { ChoiceReplayPlayer } from './ChoiceReplayPlayer';
-import { FindingRecordGraphic } from './FindingRecordGraphic';
-import { ReportStageNav } from './ReportStageNav';
+import { ReportReading } from './ReportReading';
+import haloDim from '../../assets/report/halo-dim.svg';
+import haloLit from '../../assets/report/halo-lit.svg';
 import './ReportStageFindings.css';
+import './ReportStageFinding.css';
+
+const ZONE_ROOM: Record<string, RoomKey> = { LIGHT: 'light', SOUND: 'sound', MEMORY: 'memory', SENTENCE: 'sentence' };
+/** Pillars stand on y500 of the 560-tall field; the tallest is 400. */
+const PILLAR_MAX = 400;
+const PILLAR_MIN = 20;
+
+/** The interpretation's closing line, which R5R-2 sets under the headline. */
+function noteLine(finding: PersonalFinding) {
+  const lines = finding.interpretation.split('\n').filter(Boolean);
+  const last = lines[lines.length - 1] ?? '';
+  // Only the first sentence of that line fits the seat.
+  const first = last.match(/^.*?[.?!](?=\s|$)/);
+  return first ? first[0] : last;
+}
 
 interface Props {
   finding: PersonalFinding;
@@ -20,7 +40,6 @@ interface Props {
 
 export function ReportStageFinding({ finding, order, count, index, total, locked, onAdvance, nextLabel }: Props) {
   const reduced = useReducedMotion();
-  const step = 3;
   const [evidenceOpen, setEvidenceOpen] = useState(false);
   const openButton = useRef<HTMLButtonElement | null>(null);
   const closeButton = useRef<HTMLButtonElement | null>(null);
@@ -77,37 +96,80 @@ export function ReportStageFinding({ finding, order, count, index, total, locked
     window.setTimeout(() => openButton.current?.focus(), 0);
   }
 
-  const fade = (delay = 0) => ({ duration: reduced ? 0.1 : 1, delay: reduced ? 0 : delay, ease: [0.22, 1, 0.36, 1] as const });
+  const behavior = useExperienceStore((state) => state.behavior);
+
+  /* R5R-2: one pillar per room, as tall as the time to its first answer.
+     The quickest and the slowest are lit (see firstAnswerExtremes); with
+     fewer than two answered rooms, the rooms this Finding rests on are. */
+  const pillars = useMemo(() => {
+    const logs = Object.fromEntries(
+      ROOM_ORDER.map((room) => [room, deriveRoomLog(behavior[ROOM_SCENE[room]])]),
+    ) as Record<RoomKey, RoomLog>;
+    const named = finding.zones.map((zone) => ZONE_ROOM[zone]).filter(Boolean);
+    const { longest, shortest } = firstAnswerExtremes(logs);
+    const extremes = [longest, shortest].filter((room): room is RoomKey => Boolean(room));
+    const lit = new Set<RoomKey>(extremes.length ? extremes : named);
+    const max = Math.max(1, ...ROOM_ORDER.map((room) => logs[room].firstAnswerMs));
+    return ROOM_ORDER.map((room) => {
+      const ms = logs[room].firstAnswerMs;
+      return {
+        room,
+        name: BOARD_META[room].korean,
+        ms,
+        height: ms > 0 ? Math.max(PILLAR_MIN, (ms / max) * PILLAR_MAX) : 0,
+        lit: lit.has(room),
+      };
+    });
+  }, [behavior, finding.zones]);
 
   return (
-    <div className={`report-stage report-finding${evidenceOpen ? ' report-finding--evidence' : ''}`}>
-      <p className="report-stage__eyebrow">
-        <span className="report-stage__eyebrow-code">REPORT {String(index).padStart(2, '0')}</span>
-        <span className="report-stage__eyebrow-sep" aria-hidden="true">·</span>
-        <span className="report-stage__eyebrow-title">
-          {count > 1 ? `발견 ${order} / ${count}` : '발견'}
-        </span>
-      </p>
-
-      <div className="report-stage__body report-finding__body" aria-hidden={evidenceOpen}>
-        <FindingRecordGraphic finding={finding} />
-        <motion.h2 className="report-finding__headline" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={fade(0.2)}>
-          {finding.headline}
-        </motion.h2>
-        <p className="report-finding__record-caption">{finding.evidence.map((item) => item.scene).filter((scene, i, scenes) => scenes.indexOf(scene) === i).join(' · ')}</p>
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: step >= 3 ? 1 : 0 }} transition={fade()}>
-          <button
-            ref={openButton}
-            type="button"
-            className="cta cta--text report-finding__why"
-            onClick={() => setEvidenceOpen(true)}
-            tabIndex={step >= 3 ? 0 : -1}
-            aria-haspopup="dialog"
-          >
-            내 기록 살펴보기
-          </button>
-        </motion.div>
+    <ReportReading
+      className={`report-finding${evidenceOpen ? ' report-finding--evidence' : ''}`}
+      room={count > 1 ? `발견 ${order} / ${count}` : '발견'}
+      ask={finding.headline.replace(/\n/g, ' ')}
+      note={noteLine(finding)}
+      readIndex={index}
+      readTotal={total}
+      cta={
+        <CtaRow>
+          <span className="report-finding__why-capture" ref={(node) => { openButton.current = node?.querySelector('button') ?? null; }}>
+            <CtaButton variant="secondary" onClick={() => setEvidenceOpen(true)}>
+              내 기록 살펴보기
+            </CtaButton>
+          </span>
+          <CtaButton onClick={onAdvance} disabled={locked || evidenceOpen}>
+            {nextLabel}
+          </CtaButton>
+        </CtaRow>
+      }
+    >
+      <div className="report-pillars" aria-hidden={evidenceOpen} role="img" aria-label="첫 답까지 걸린 시간">
+        <div className="report-pillars__floor" />
+        {pillars.map((pillar, i) => {
+          const x = i * 350;
+          const top = 500 - pillar.height;
+          const tone = pillar.lit ? 'lit' : 'dim';
+          return (
+            <div key={pillar.room} className={`report-pillars__item report-pillars__item--${tone}`}>
+              <img className="report-pillars__halo" src={pillar.lit ? haloLit : haloDim} alt="" style={{ left: x - 90 }} />
+              <motion.div
+                className="report-pillars__pillar"
+                style={{ left: x, top, height: pillar.height }}
+                initial={{ scaleY: reduced ? 1 : 0 }}
+                animate={{ scaleY: 1 }}
+                transition={{ duration: reduced ? 0.1 : 1.1, delay: reduced ? 0 : 0.2 + i * 0.12, ease: [0.22, 1, 0.36, 1] }}
+              />
+              <div className="report-pillars__cap" style={{ left: x, top }} />
+              <p className="report-pillars__value" style={{ left: x, top: top - (pillar.lit ? 78 : 54) }}>
+                <span>{pillar.ms > 0 ? (Math.round(pillar.ms / 100) / 10).toFixed(1) : '—'}</span>
+                {pillar.ms > 0 ? <em>초</em> : null}
+              </p>
+              <p className="report-pillars__name" style={{ left: x, width: 150 }}>{pillar.name}</p>
+            </div>
+          );
+        })}
       </div>
+      <p className="report-pillars__axis">첫 답까지 걸린 시간</p>
 
       <AnimatePresence>
         {evidenceOpen ? (
@@ -134,15 +196,6 @@ export function ReportStageFinding({ finding, order, count, index, total, locked
           </motion.section>
         ) : null}
       </AnimatePresence>
-
-      <ReportStageNav
-        label={nextLabel}
-        index={index}
-        total={total}
-        visible={step >= 3 && !evidenceOpen}
-        onAdvance={onAdvance}
-        disabled={locked}
-      />
-    </div>
+    </ReportReading>
   );
 }

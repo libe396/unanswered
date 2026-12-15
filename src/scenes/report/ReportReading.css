@@ -1,0 +1,78 @@
+/* Shared frame of the REPORT reading pages — Figma R5R-1 … R5R-4. */
+.report-reading { background: #050509; overflow: hidden; overflow: clip; }
+
+.report-reading__poster {
+  position: absolute;
+  left: 557.41px;
+  top: -31px;
+  width: 806.171px;
+  height: 1141.348px;
+  overflow: hidden;
+  opacity: 0.32;
+}
+.report-reading__poster-image {
+  position: absolute;
+  left: -28.68px;
+  top: -34.13px;
+  width: 854.463px;
+  height: 1209.769px;
+  background: #0a0714;
+}
+.report-reading__poster-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: bottom;
+  opacity: 0.6;
+}
+.report-reading__refraction {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-position: bottom;
+  mix-blend-mode: color-dodge;
+}
+
+.report-reading__side-fade { position: absolute; top: 0; width: 170px; height: 1080px; }
+.report-reading__side-fade--left { left: 556px; background: linear-gradient(to right, #050509, rgba(5, 5, 9, 0)); }
+.report-reading__side-fade--right { left: 1195px; background: linear-gradient(to right, rgba(5, 5, 9, 0), #050509); }
+.report-reading__top-fade {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 220px;
+  background: linear-gradient(to bottom, rgba(8, 8, 15, 0.75), rgba(8, 8, 15, 0));
+}
+.report-reading__bottom-fade {
+  position: absolute;
+  left: 0;
+  top: 720px;
+  width: 1920px;
+  height: 360px;
+  background: linear-gradient(to bottom, rgba(8, 8, 15, 0), rgba(8, 8, 15, 0.6) 55%, rgba(8, 8, 15, 0.92));
+}
+
+/* "01 / 04" — bottom left, on the CTA's row. */
+.report-reading__progress {
+  position: absolute;
+  left: 120px;
+  top: 922px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.report-reading__progress span { width: 28px; height: 2px; background: rgba(255, 255, 255, 0.24); }
+.report-reading__progress span.is-on { background: var(--accent-default); }
+.report-reading__progress em {
+  font-style: normal;
+  font-family: var(--font-geist-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.66px;
+  color: var(--fg-tertiary);
+}
+
+.report-reading p { margin: 0; }
+.report-reading [data-shadow] { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8); }

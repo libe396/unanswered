@@ -149,6 +149,10 @@ export function FinalReportScene() {
   const handleRestart = useCallback(() => { useCameraPreference.getState().setEnabled(false); reset(); }, [reset]);
 
   function renderStage(key: StageKey, stageNumber: number, total: number) {
+    /* The reading pages (method, each Finding, closing, intent) count among
+       themselves, as R5R-1 … R5R-4 do: reveal comes before, the record after. */
+    const readNumber = stageNumber - 1;
+    const readTotal = total - 2;
     if (key.startsWith('finding-')) {
       const order = Number(key.slice('finding-'.length));
       const finding = personalFindings[order];
@@ -159,8 +163,8 @@ export function FinalReportScene() {
           finding={finding}
           order={order + 1}
           count={findingCount}
-          index={stageNumber}
-          total={total}
+          index={readNumber}
+          total={readTotal}
           locked={locked}
           onAdvance={handleAdvance}
           nextLabel={order + 1 < findingCount ? '다음 발견' : '기록 마무리'}
@@ -180,18 +184,18 @@ export function FinalReportScene() {
       case 'method':
         return (
           <ReportStageMethod
-            index={stageNumber}
-            total={total}
+            index={readNumber}
+            total={readTotal}
             locked={locked}
             onAdvance={handleAdvance}
             transitionLine={transitionLine}
-            nextLabel={findingCount > 0 ? '발견 보기' : '기록 마무리'}
+            nextLabel="계속 읽기"
           />
         );
       case 'closing':
-        return <ReportStageClosing index={stageNumber} total={total} locked={locked} onAdvance={handleAdvance} />;
+        return <ReportStageClosing index={readNumber} total={readTotal} locked={locked} onAdvance={handleAdvance} />;
       case 'intent':
-        return <ReportStageIntent index={stageNumber} total={total} locked={locked} onAdvance={handleAdvance} />;
+        return <ReportStageIntent index={readNumber} total={readTotal} locked={locked} onAdvance={handleAdvance} />;
       case 'archive':
         return (
           <FinalRecordLayer
@@ -260,7 +264,7 @@ export function FinalReportScene() {
       <AnimatePresence mode="wait" onExitComplete={() => setLocked(false)}>
         <motion.div
           key={activeKey}
-          className={activeKey === 'reveal' ? 'final-report-scene__stage' : undefined}
+          className={activeKey === 'archive' ? undefined : 'final-report-scene__stage'}
           initial="initial"
           animate="animate"
           exit="exit"
