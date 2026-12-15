@@ -41,7 +41,7 @@ export function ReportPrintBeat({ onOpen }: { onOpen: () => void }) {
           archive="FINAL REPORT"
           room="최종보고서"
           question={CLOSING_TITLE.replace(/\n/g, ' ')}
-          note="종이를 누르면 보고서가 펼쳐집니다."
+          note="이름 없는 사람에 대한 보고서입니다."
         />
       </motion.div>
 

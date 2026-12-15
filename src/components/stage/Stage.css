@@ -28,6 +28,10 @@
   /* Scaling about the centre keeps the letterbox even on both sides. */
   transform: translate(-50%, -50%) scale(var(--stage-scale, 1));
   transform-origin: center center;
+  /* Clip like a Figma frame: renders drawn larger than the frame (SENTENCE's
+     wall, SOUND's faint room) must not spill, blurred, into the letterbox. */
+  overflow: hidden;
+  overflow: clip;
   /* Korean never breaks mid-word anywhere in the exhibition. Figma's hand
      line breaks are deliberately not carried over — keep-all does the work. */
   word-break: keep-all;

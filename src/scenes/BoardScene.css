@@ -9,14 +9,15 @@
 /*
   The spotlight follows the cursor (1336:195). Figma draws it as a radial
   gradient 1066.7 × 981.8 with four stops; it darkens everything the visitor
-  is not looking at rather than lighting what they are.
+  is not looking at rather than lighting what they are. Narrowed to 860 × 790
+  at the user's request (2026-12-15) — same stops, a tighter beam.
 */
 .board-scene__spotlight {
   position: absolute;
   inset: 0;
   pointer-events: none;
   background: radial-gradient(
-    1066.7px 981.8px at var(--spot-x, 921.6px) var(--spot-y, 540px),
+    860px 790px at var(--spot-x, 921.6px) var(--spot-y, 540px),
     rgba(5, 5, 8, 0) 0%,
     rgba(5, 5, 8, 0.03) 35%,
     rgba(5, 5, 8, 0.35) 70%,
@@ -42,7 +43,7 @@
 @media (prefers-reduced-motion: reduce) {
   .board-scene__spotlight {
     background: radial-gradient(
-      1066.7px 981.8px at 921.6px 540px,
+      860px 790px at 921.6px 540px,
       rgba(5, 5, 8, 0) 0%,
       rgba(5, 5, 8, 0.03) 35%,
       rgba(5, 5, 8, 0.35) 70%,
