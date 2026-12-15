@@ -825,3 +825,9 @@ Use case: photorealistic-natural. Asset type: finished photographic portrait art
 - 변경: `components/stage/Stage.tsx`·`Stage.css`. 창 비율이 16:9가 아니면 여백이 생기는 축에만 무대 가장자리를 부드럽게 흐립니다(좌우 72px, 위아래 40px — 하단 HUD가 바닥에서 49px이라 위아래는 좁게). 방 그림이 있는 장면은 새 `backdrop` 값으로 그 그림을 창 전체에 흐리게(blur 48, 밝기 0.4) 깔아 여백까지 방이 이어지게 했습니다: LIGHT(light.webp), SOUND 고르기(sound-domes.webp), MEMORY(room-final.webp), SENTENCE(sentence.webp), 보고서 화면 방(screen-render.png), 출력실(print-room.jpg). 나머지 장면은 가장자리 흐림만 적용됩니다.
 - 보존: 정확히 16:9(부스 아이맥 2240×1260)에서는 흐림도 배경도 그리지 않습니다. 무대 배율, 좌표, 커서 추적, 입력은 그대로입니다. 장면 배치는 다시 짜지 않았습니다.
 - 확인: 2000×760(가로로 긴 창)에서 랜딩·LIGHT·SOUND·MEMORY·SENTENCE·보드·엘리베이터·보고서, 세로로 긴 창에서 MEMORY·SENTENCE를 스크린샷으로 확인. 1600×900에서는 흐림 클래스가 붙지 않음을 확인. 가장자리 72px 안에 글·버튼이 없는지 측정. `npm run build` 통과.
+
+
+## 2026-12-15 전체 작업 GitHub 백업
+
+- 사용자 요청으로 현재 작업 트리의 기존 수정과 신규 파일(보드·스테이지 컴포넌트, 이미지, 로컬 장면 백업 포함)을 보존하여 `phase1-foundation` 브랜치에 커밋·푸시한다. 제품 코드는 추가 수정하지 않았다. `.gitignore`의 비밀 설정·임시 산출물 제외 규칙은 유지한다.
+- 검증: 소스·신규 백업의 충돌 표시 없음. `npm run build`를 실행했으나 iCloud에 오프로드된 의존 파일을 읽는 단계에서 장시간 대기하여 중단했다. 빌드 통과 여부는 확인하지 못했다. 이번 작업은 백업이므로 브라우저 동선을 새로 검증하지 않았다.
